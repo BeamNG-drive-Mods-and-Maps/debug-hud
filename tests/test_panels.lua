@@ -151,6 +151,43 @@ for _, p in ipairs(presets) do H.setLayout(p.name)
 end
 im.IsMouseClicked = no
 H.debug().K.hover = nil
+-- "Shows as": every panel in every general style shows all of its values; a special style is only there on its own panel
+do
+  local K, seen, old = dbg.K, {}, im.ImDrawList_AddText1
+  im.ImDrawList_AddText1 = function(dl, at, c, str) seen[#seen + 1] = str return old(dl, at, c, str) end
+  H.toggleEdit()
+  local want = {cluster = 1, map = 1, damage = 1, controls = 1, toasts = 2, tasks = 1, keys = 1, curve = 1, timers = 1, messages = 2, ai = 1}
+  local done = 0
+  for _, preset in ipairs(presets) do
+    H.setLayout(preset.name)
+    local all = H.debug().layout.panels
+    for i = #all, 1, -1 do all[i].title = "T" end
+    local keepAll = {} for i, p in ipairs(all) do keepAll[i] = p end
+    for _, p in ipairs(keepAll) do
+      for i = #all, 1, -1 do all[i] = nil end all[1] = p
+      local first = p.kind
+      local styles = K.stylesOf(p)
+      assert(#styles == 7 + (K.hasItems[first] and 0 or want[first]), first .. " has " .. #styles .. " styles")
+      for _, feed in ipairs({"normal", "words", "nothing"}) do
+        for _, st in ipairs(styles) do
+          K.become(p, st[1]) seen = {} frame(kinds[feed], 4)
+          if K.hasItems[st[1]] then
+            local t = "\n" .. table.concat(seen, "\n")
+            assert(#p.items > 0 and not t:find("Nothing to show") and not t:find("has none of"), first .. " as " .. st[1] .. " is empty")
+            for _, it in ipairs(p.items) do local label = it.label or dbg.C.describe(it.id).label
+              assert(t:lower():find(label:sub(1, 3):lower(), 1, true) or #p.items == 1 and it.id:find("*", 1, true) and t:find("FL", 1, true), first .. " as " .. st[1] .. " does not show " .. label .. " (" .. feed .. ")") end
+          end
+          done = done + 1
+        end
+      end
+      K.become(p, first) assert(p.kind == first)
+      assert(#K.stylesOf(p) == #styles)
+    end
+  end
+  im.ImDrawList_AddText1 = old
+  H.toggleEdit() for f in pairs(files) do if f:find("/layouts/") then files[f] = nil end end
+  print(done .. " panels in every style they offer")
+end
 -- buttons of the settings and the bar
 for _, b in ipairs({"Add a value", "Remove value", "Move up", "Copy this panel", "Remove this panel", "Clear graphs", "Settings", "New layout", "Copy layout", "Cancel", "Undo my changes"}) do
   H.setLayout("Driving") for f in pairs(files) do if f:find("Engine") then files[f] = nil end end H.setLayout("Engine") im.IsMouseClicked = function(x) return x == 1 end frame(kinds.normal, 1) im.IsMouseClicked = no press = b frame(kinds.normal, 1) press = nil frame(kinds.normal, 2) n = n + 1

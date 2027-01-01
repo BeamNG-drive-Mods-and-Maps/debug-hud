@@ -200,8 +200,30 @@ C.info = {
   ["game/temperature"] = I("Weather temperature", "temp"),
   ["game/wind"] = I("Wind", "speed"),
   ["game/gravity"] = I("Gravity", "none"),
-  ["game/fog"] = I("Fog density", "none")
+  ["game/fog"] = I("Fog density", "none"),
+  ["game/message"] = I("Latest message", "none"),
+  ["game/messages"] = I("Messages so far", "count"),
+  ["game/task"] = I("Task", "none"),
+  ["game/tasksDone"] = I("Tasks done", "count"),
+  ["game/tasks"] = I("Tasks in all", "count"),
+  ["game/keyHints"] = I("Keys", "none"),
+  ["ai/speedMode"] = I("AI speed mode", "none"),
+  ["ai/extAggression"] = I("AI aggression", "none", 0, 2),
+  ["ai/extAvoidCars"] = I("AI avoids cars", "none"),
+  ["ai/driveInLaneFlag"] = I("AI stays in lane", "none"),
+  ["electrics/ignitionLevel"] = I("Ignition (0 off, 2 on)", "count", 0, 3),
+  ["electrics/engineRunning"] = I("Engine running", "count", 0, 1)
 }
+-- acceleration and braking: {name, speed to reach or leave, distance}, in American and metric
+local mph, kmh = 0.44704, 1 / 3.6
+C.times = {
+  {up = {{"0-50 km/h", 50 * kmh}, {"0-100 km/h", 100 * kmh}, {"0-200 km/h", 200 * kmh}}, far = {{"200 m", 200}, {"400 m", 400}}, down = {{"100-0 km/h", 100 * kmh}, {"50-0 km/h", 50 * kmh}}},
+  {up = {{"0-30 mph", 30 * mph}, {"0-60 mph", 60 * mph}, {"0-100 mph", 100 * mph}}, far = {{"1/8 mile", 201.168}, {"1/4 mile", 402.336}}, down = {{"60-0 mph", 60 * mph}, {"30-0 mph", 30 * mph}}}
+}
+function C.timeId(name) return (name:gsub("[^%w]+", "_")) end
+for _, t in ipairs(C.times) do
+  for k, l in pairs(t) do for _, q in ipairs(l) do C.info["times/" .. C.timeId(q[1])] = I(q[1] .. (k == "down" and " braking" or ""), k == "down" and "length" or "time") end end
+end
 
 -- where the car itself says how far a value can go: the value that holds it, and whether it is the end for sure
 C.limit = {

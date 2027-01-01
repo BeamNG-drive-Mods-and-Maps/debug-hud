@@ -62,7 +62,7 @@ return {
   }},
   {name = "Drivetrain", panels = {
     at(0, 0, L, 0.12, dash()),
-    at(0, 0.12, L, 0.4, {kind = "table", title = "Drivetrain parts", rows = "powertrain", items = g({id = "v:powertrain/*/inputAV", label = "Speed in"}, {id = "v:powertrain/*/outputAV1", label = "Speed out"}, {id = "v:powertrain/*/outputTorque1", label = "Torque"})}),
+    at(0, 0.12, L, 0.4, {kind = "table", title = "Drivetrain parts", items = g({id = "v:powertrain/*/inputAV", label = "Speed in"}, {id = "v:powertrain/*/outputAV1", label = "Speed out"}, {id = "v:powertrain/*/outputTorque1", label = "Torque"})}),
     at(0, 0.52, L, 0.22, {kind = "values", title = "Gearbox and clutch", items = g("car/gear", "car/gearRatio", "car/clutch", "car/clutchSlip", "car/clutchTemp", "car/clutchEfficiency", "car/lockup")}),
     at(0, 0.74, L, 0.26, {kind = "graph", title = "Clutch", range = 20, items = g("car/clutchSlip", "car/clutchTemp")}),
     at(R, 0, L, 0.27, {kind = "graph", title = "Drive torque at each wheel", range = 20, items = g("corner/*/driveTorque")}),

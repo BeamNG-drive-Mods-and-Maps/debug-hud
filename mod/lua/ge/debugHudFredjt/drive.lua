@@ -472,6 +472,18 @@ function M.unlisten()
   old = nil
 end
 M.handlers = on_ -- for tests
+-- what the panels of words hold, as values for the general styles
+D.extra.task = function()
+  for _, t in ipairs(T.list) do if not t.done then return t.label end end
+  return T.header
+end
+D.extra.tasks = function() return #T.list end
+D.extra.tasksDone = function() local n = 0 for _, t in ipairs(T.list) do if t.done then n = n + 1 end end return n end
+D.extra.keyHints = function()
+  local r = {}
+  for _, k in ipairs(M.keys) do r[#r + 1] = k.key .. " " .. k.label end
+  return #r > 0 and table.concat(r, ", ") or nil
+end
 
 M.kinds = {
   {"cluster", "Tachometer, speed and lights", M.cluster}, {"map", "Map", M.map}, {"damage", "Damage", M.damage}, {"controls", "Ignition and drivetrain buttons", M.controls},

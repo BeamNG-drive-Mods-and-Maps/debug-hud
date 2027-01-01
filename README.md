@@ -9,6 +9,7 @@ Tested with BeamNG.drive 0.41 (Linux version).
 - **Everything the game's own freeroam HUD shows**, in the Driving layout: a large tachometer with speed, gear, fuel, coolant, boost and warning lights, the map, damage, ignition and drivetrain buttons, messages, tasks and key hints.
 - **When to shift:** the red zone and the limiter come from the car itself. Shift lights fill up on the way there, and flash at the shift point. Electric cars show power and charging instead.
 - **Graphs, lists, big numbers, dials, wheel tiles, tables**, a g-force plot, the engine's torque and power curve, acceleration and braking times, and game messages.
+- **Any panel, any style:** every panel can show its values as a graph, list, big numbers, dials, tiles, table, or one value against another (right-click while arranging, then "Shows as"). Special looks, such as the tachometer or the map, are offered on the panels made for them.
 - **Layouts:** Driving, Engine, Brakes and tires, Suspension, Drivetrain and Testing are included. Change them, or make your own.
 - **Find a value:** pick from common values in plain names, or search everything readable in the vehicle's and the game's Lua. Anything you find can become a graph, number, or dial. The browser only reads.
 - **AI driver:** start and stop the game's AI, and set everything the game's own AI app can (mode, speed, aggression, avoiding cars, debug drawing), so that it can drive while you watch the numbers.

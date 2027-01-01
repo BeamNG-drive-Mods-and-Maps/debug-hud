@@ -30,6 +30,21 @@ end
 local function push(c, v)
   c.v = v
   c.at = D.now
+  -- words (a gear, a mode, yes or no) are kept as the moments they changed
+  local ty = type(v)
+  if ty == "string" or ty == "boolean" then
+    c.word = true
+    c.words = c.words or {}
+  elseif v ~= nil then c.word = false end
+  if c.words then
+    local w = c.words
+    local s = nil
+    if ty == "string" then s = v elseif ty == "boolean" then s = v and "yes" or "no" end
+    if #w == 0 and s or #w > 0 and w[#w].s ~= s then
+      w[#w + 1] = {t = D.now, s = s}
+      if #w > 400 then table.remove(w, 1) end
+    end
+  end
   if v == true then v = 1 elseif v == false then v = 0 end
   if type(v) ~= "number" then return end
   local n, now = c.n, D.now
@@ -55,7 +70,7 @@ end
 function D.clearHistory()
   D.forgetScales()
   for _, c in pairs(D.chan) do
-    c.n, c.b0, c.b1, c.min, c.max = 0, nil, nil, nil, nil
+    c.n, c.b0, c.b1, c.min, c.max, c.words = 0, nil, nil, nil, nil, nil
   end
 end
 function D.resetPeaks() for _, c in pairs(D.chan) do c.min, c.max = nil, nil end end
@@ -160,7 +175,7 @@ function D.scale(it, c)
         if l[3] then lo = -v end
       end
     end
-    if it.q == "share" or (it.src and it.src.hi) then exact = true end
+    if it.q == "share" or path == "car/heading" or (it.src and it.src.hi) then exact = true end
     lo, hi = lo or 0, hi or 0
     e.lo0, e.hi0 = exact and out(lo) or (lo < 0 and -round(-out(lo)) or out(lo)), exact and out(hi) or round(out(hi))
     e.top, e.low = e.top or -math.huge, e.low or math.huge
@@ -236,6 +251,12 @@ G("temperature", function() local t = core_environment.getTemperatureK() return 
 G("wind", function() return core_environment.getWindSpeed() end)
 G("gravity", function() return core_environment.getGravity() end)
 G("fog", function() return core_environment.getFogDensity() end)
+G("message", function() local m = D.messages[#D.messages] return m and (m.text:gsub("\n", " ")) end)
+G("messages", function() return #D.messages end)
+D.extra = {} -- name -> function; values that the panels work out themselves
+for _, n in ipairs({"task", "tasksDone", "tasks", "keyHints"}) do G(n, function() return D.extra[n] and D.extra[n]() end) end
+D.times = {order = {}} -- filled by the panel with the acceleration and braking times
+local timesGroup = {__get = function(k) return D.times.get and D.times.get(k) end, __list = function() return D.times.order end}
 local gameGroup = {
   __get = function(k) local f = game[k] if f then local ok, r = pcall(f) return ok and r or nil end end,
   __list = function() return gameOrder end
@@ -251,10 +272,10 @@ local late = {
   extensions = function() return extensions end,
   everything = function() return _G end
 }
-local rootOrder = {"game", "environment", "vehicles", "settings", "extensions", "everything"}
+local rootOrder = {"game", "times", "environment", "vehicles", "settings", "extensions", "everything"}
 D.root = {
   __get = function(k)
-    if k == "game" then return gameGroup end
+    if k == "game" then return gameGroup elseif k == "times" then return timesGroup end
     local f = late[k]
     if f then local ok, r = pcall(f) return ok and r or nil end
   end,
@@ -277,7 +298,7 @@ end
 local function forget()
   D.forgetScales()
   for _, c in pairs(D.chan) do
-    if c.id:sub(1, 1) == "v" then c.v, c.n, c.b0, c.b1, c.min, c.max = nil, 0, nil, nil, nil, nil end
+    if c.id:sub(1, 1) == "v" then c.v, c.n, c.b0, c.b1, c.min, c.max, c.words, c.word = nil, 0, nil, nil, nil, nil, nil, nil end
   end
 end
 function D.setVehicle(id)

@@ -167,7 +167,7 @@ local function panelSetup(p)
     V.newWindow()
     im.PushItemWidth(s * 14)
     inputText("Title", p.id .. "title", p.title, function(x) p.title = x changed() end)
-    combo("Shows as", K.kinds, p.kind, function(k) p.kind = k K.touch(p) changed() end)
+    combo("Shows as", K.stylesOf(p), p.kind, function(k) K.become(p, k) editBuf = {} changed() end)
     local f = im.FloatPtr(p.text or 1)
     if V.slider(p.id .. "text", "Text size", f, 0.6, 2.5, "%.2f") then p.text = f[0] changed() end
     f[0] = p.opacity or cfg.opacity
@@ -179,7 +179,13 @@ local function panelSetup(p)
       combo("Scale", {{"usual", "Usual range, grows when needed"}, {"fit", "Fit to what is on show"}, {"fixed", "Fixed (set below for each value)"}}, p.axis or "usual", function(x) p.axis = x K.axes = {} changed() end)
       combo("Line", {{1, "Thin"}, {2, "Normal"}, {3, "Thick"}, {4, "Very thick"}}, p.thick or 2, function(x) p.thick = x changed() end)
     end
-    if p.kind == "values" or p.kind == "tiles" then
+    if p.kind == "xy" then
+      local l = {{"speed", "Speed of the car"}}
+      for _, it in ipairs(p.items or {}) do if it.id ~= "v:car/speed" then l[#l + 1] = {it.id, it.label or C.describe(it.id).label} end end
+      local a = K.across(p)
+      combo("Runs across", l, a and a.id ~= "v:car/speed" and a.id or "speed", function(x) p.across = x changed() end)
+    end
+    if p.kind == "values" or p.kind == "tiles" or p.kind == "gauge" or p.kind == "wheels" then
       combo("Columns", {{0, "Automatic"}, {1, "1"}, {2, "2"}, {3, "3"}, {4, "4"}}, p.columns or 0, function(x) p.columns = x > 0 and x or nil changed() end)
     end
     if p.kind == "values" then
@@ -193,9 +199,6 @@ local function panelSetup(p)
     if Drive.when[p.kind] then
       local b = im.BoolPtr(p.always or false)
       if im.Checkbox("Show it even when there is nothing to report", b) then p.always = b[0] or nil changed() end
-    end
-    if p.kind == "table" then
-      combo("A row for each", {{"powertrain", "Drivetrain part"}, {"corner", "Wheel"}, {"tanks", "Tank or battery"}}, p.rows or "powertrain", function(x) p.rows = x changed() end)
     end
     im.PopItemWidth()
     if K.hasItems[p.kind] then
