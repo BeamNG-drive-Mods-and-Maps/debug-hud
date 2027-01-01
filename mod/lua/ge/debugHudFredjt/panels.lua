@@ -627,7 +627,11 @@ end
 ---------------------------------------------------------------- AI driver
 local aiModes = {{"disabled", "Off (I drive)"}, {"traffic", "Traffic"}, {"random", "Random"}, {"span", "Cover all roads"}, {"manual", "To a waypoint"}, {"chase", "Chase"}, {"follow", "Follow"}, {"flee", "Flee"}, {"stop", "Stop"}}
 local speedModes = {{"off", "As fast as it can"}, {"set", "Hold this speed"}, {"limit", "Up to this speed"}, {"legal", "Speed limits"}}
+local carsModes = {{"auto", "Automatic"}, {"on", "Yes"}, {"off", "No"}}
+local drawModes = {{"off", "Nothing"}, {"target", "Target"}, {"speeds", "Speeds"}, {"trajectory", "Planned path"}, {"route", "Route"}}
+-- the ranges of the sliders are those of the game's own AI app
 local risk = im.FloatPtr(0.3)
+local rough = im.FloatPtr(0)
 local speed = im.FloatPtr(60)
 local filter = im.ArrayChar(128, "")
 local nodes, nodesFor
@@ -647,6 +651,8 @@ function M.ai(p)
   local target = D.use("v:ai/manualTargetName").v
   if not im.IsAnyItemActive() then
     if type(agg) == "number" then risk[0] = agg end
+    local cut = D.use("v:ai/cutOffDrivability").v
+    if type(cut) == "number" then rough[0] = cut end
   end
   local w = im.GetContentRegionAvail().x
   local off = mode == "disabled" or mode == nil
@@ -658,7 +664,11 @@ function M.ai(p)
     im.PopStyleColor()
   end
   pick("Mode", aiModes, mode, function(m) if m ~= "disabled" then p.lastMode = m end D.command(string.format("ai.setState({mode=%q})", m)) end)
-  if mode == "manual" then
+  if mode == "span" then
+    im.SetNextItemWidth(w - V.width("Least drivability") - 10)
+    if V.slider("airough", "Least drivability", rough, 0, 0.9, "%.2f") then D.command(string.format("ai.setCutOffDrivability(%g)", rough[0])) end
+  end
+  if mode == "manual" or mode == "flee" then
     im.SetNextItemWidth(w - V.width("Waypoint") - 10)
     if im.BeginCombo("Waypoint", tostring(target or "pick one")) then
       im.InputText("Search", filter)
@@ -696,15 +706,17 @@ function M.ai(p)
     local u = C.unit("speed")
     if type(rs) == "number" and not im.IsAnyItemActive() then speed[0] = rs * u[2] end
     im.SetNextItemWidth(w - V.width(u[1]) - 10)
-    if V.slider("aispeed", u[1] .. "##aispeed", speed, 5, u[1] == "km/h" and 250 or 155, "%.0f", 0, 1000) then D.command(string.format("ai.setSpeed(%g)", speed[0] / u[2])) end
+    if V.slider("aispeed", u[1] .. "##aispeed", speed, 0, u[1] == "km/h" and 250 or 155, "%.0f", 0, 1000) then D.command(string.format("ai.setSpeed(%g)", speed[0] / u[2])) end
   end
   im.SetNextItemWidth(w - V.width("Aggression") - 10)
-  if V.slider("airisk", "Aggression", risk, 0.2, 1.2, "%.2f") then D.command(string.format("ai.setAggression(%g)", risk[0])) end
+  if V.slider("airisk", "Aggression", risk, 0.2, 2, "%.2f") then D.command(string.format("ai.setAggression(%g)", risk[0])) end
+  pick("Avoid cars", carsModes, avoid or "auto", function(m) D.command(string.format("ai.setAvoidCars(%q)", m)) end)
+  pick("Draw", drawModes, D.use("v:ai/debugMode").v or "off", function(m) D.command(string.format("ai.setVehicleDebugMode({debugMode=%q})", m)) end)
   local b = im.BoolPtr(lane == "on")
   if im.Checkbox("Stay in lane", b) then D.command(string.format("ai.driveInLane(%q)", b[0] and "on" or "off")) end
   im.SameLine()
-  local a = im.BoolPtr(avoid ~= "off")
-  if im.Checkbox("Avoid cars", a) then D.command(string.format("ai.setAvoidCars(%q)", a[0] and "on" or "off")) end
+  b[0] = map.drawNavGraphState == "on"
+  if im.Checkbox("Draw road network", b) then map.toggleDrawNavGraph() end
 end
 
 M.kinds = {

@@ -499,11 +499,13 @@ function M.found(id, r, n, done, l) if id == D.vehicle() then B.found(r, n, done
 M.message = D.message
 M.button = D.button
 
+local appsAt = 0
 local function apps()
   -- hide the game's own UI apps while the HUD is on, and bring them back afterward; nothing is saved in the game
   local want = cfg.visible and cfg.hideApps and getMissionFilename() ~= ""
-  if want ~= appsHidden then
-    appsHidden = want
+  -- sent again each second while hidden: the game shows them again after a level change, a reload of its interface or the world editor
+  if want ~= appsHidden or want and D.clock() - appsAt > 1 then
+    appsHidden, appsAt = want, D.clock()
     guihooks.trigger("ShowApps", not want)
   end
 end

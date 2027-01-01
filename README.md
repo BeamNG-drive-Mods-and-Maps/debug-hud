@@ -11,7 +11,7 @@ Tested with BeamNG.drive 0.41 (Linux version).
 - **Graphs, lists, big numbers, dials, wheel tiles, tables**, a g-force plot, the engine's torque and power curve, acceleration and braking times, and game messages.
 - **Layouts:** Driving, Engine, Brakes and tires, Suspension, Drivetrain and Testing are included. Change them, or make your own.
 - **Find a value:** pick from common values in plain names, or search everything readable in the vehicle's and the game's Lua. Anything you find can become a graph, number, or dial. The browser only reads.
-- **AI driver:** start and stop the game's AI, and set its mode, speed, and aggression, so that it can drive while you watch the numbers.
+- **AI driver:** start and stop the game's AI, and set everything the game's own AI app can (mode, speed, aggression, avoiding cars, debug drawing), so that it can drive while you watch the numbers.
 - **Units** follow the game's options, and can be changed for each kind of value.
 - **True coolant temperature:** shown apart from the dash gauge, which some cars fake on purpose.
 
