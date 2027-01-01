@@ -6,6 +6,8 @@ Live graphs and numbers for what the car and the game are doing, in one HUD you 
 Tested with BeamNG.drive 0.41 (Linux version).
 
 ## What it does
+- **Everything the game's own freeroam HUD shows**, in the Driving layout: a large tachometer with speed, gear, fuel, coolant, boost and warning lights, the map, damage, ignition and drivetrain buttons, messages, tasks and key hints.
+- **When to shift:** the red zone and the limiter come from the car itself. Shift lights fill up on the way there, and **SHIFT UP** flashes when shifting is up to you. Electric cars show power and charging instead.
 - **Graphs, lists, big numbers, dials, wheel tiles, tables**, a g-force plot, the engine's torque and power curve, acceleration and braking times, and game messages.
 - **Layouts:** Driving, Engine, Brakes and tires, Suspension, Drivetrain and Testing are included. Change them, or make your own.
 - **Find a value:** pick from common values in plain names, or search everything readable in the vehicle's and the game's Lua. Anything you find can become a graph, number, or dial. The browser only reads.
@@ -36,6 +38,10 @@ Both can be changed under **Options > Controls**, where you can also set a key f
 ## Good to know
 - While the HUD is on, the game's own UI apps are hidden. They come back when you turn it off, and there is a setting to keep them.
 - The HUD hides itself while one of the game's menus is open.
+- Bars and dials end at the car's own limit where it has one. Otherwise they start from a usual range and grow to the next round number when a value passes the end, so nothing runs off. The small figures beside a name say how far its bar reaches.
+- In arcade shifting mode the car shifts by itself, so **SHIFT UP** stays off and only the shift lights work.
+- Drift, drag race and multiplayer scoreboards are not in this HUD. To see them, turn off "Hide the game's own UI apps" in its settings.
+- If you have changed a layout, updates leave it alone. Press **Arrange**, then **Undo my changes to this layout** to get the new one.
 - Graphs take one reading per frame, so shorter spikes can be missed.
 - The game alone hardly warms tires. If a tire wear mod that works out tread heat is running (extension `progressiveTireWear`), its temperatures are shown instead.
 - Panels snap to each other and to the edges of the screen, but don't dock into tabs.
@@ -48,6 +54,7 @@ Both can be changed under **Options > Controls**, where you can also set a key f
 | `ge/debugHudFredjt/data.lua` | values, their history, asking the vehicle |
 | `ge/debugHudFredjt/catalog.lua` | names, units, usual ranges, warning limits |
 | `ge/debugHudFredjt/panels.lua`, `view.lua` | what each kind of panel draws |
+| `ge/debugHudFredjt/drive.lua` | instrument cluster, map, damage, buttons, messages |
 | `ge/debugHudFredjt/browser.lua`, `presets.lua` | Find a value; the included layouts |
 | `vehicle/extensions/debugHudFredjtProbe.lua` | runs in the vehicle, only while something is on show |
 | `common/debugHudFredjtPaths.lua` | reads a value by its path, without calling or changing anything |

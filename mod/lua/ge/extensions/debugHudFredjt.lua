@@ -3,13 +3,14 @@
 local M = {}
 M.dependencies = {"ui_imgui"}
 
-for _, n in ipairs({"catalog", "data", "view", "panels", "browser", "presets"}) do package.loaded["ge/debugHudFredjt/" .. n] = nil end
+for _, n in ipairs({"catalog", "data", "view", "drive", "panels", "browser", "presets"}) do package.loaded["ge/debugHudFredjt/" .. n] = nil end
 package.loaded["debugHudFredjtPaths"] = nil
 local im = ui_imgui
 local C = require("ge/debugHudFredjt/catalog")
 local D = require("ge/debugHudFredjt/data")
 local V = require("ge/debugHudFredjt/view")
 local K = require("ge/debugHudFredjt/panels")
+local Drive = require("ge/debugHudFredjt/drive")
 local B = require("ge/debugHudFredjt/browser")
 local presets = require("ge/debugHudFredjt/presets")
 local max, min, floor, abs = math.max, math.min, math.floor, math.abs
@@ -151,6 +152,7 @@ end
 local depth = 0 -- windows opened and not yet closed
 local function begin(...) depth = depth + 1 return im.Begin(...) end
 local function finish() depth = depth - 1 im.End() end
+local function trace(e) return debug.traceback(tostring(e), 2) end -- where it happened, for the log
 local function report(e)
   lastError = "Something in the Debug HUD failed; the game's log has the details"
   if M.loggedError ~= e then M.loggedError = e log("E", "debugHud", tostring(e)) end
@@ -185,6 +187,12 @@ local function panelSetup(p)
       if im.Checkbox("Lowest and highest so far", b) then p.peaks = b[0] changed() end
       b[0] = p.bars ~= false
       if im.Checkbox("Bars", b) then p.bars = b[0] changed() end
+      b[0] = p.ranges ~= false
+      if im.Checkbox("Write how far each bar reaches", b) then p.ranges = b[0] changed() end
+    end
+    if Drive.when[p.kind] then
+      local b = im.BoolPtr(p.always or false)
+      if im.Checkbox("Show it even when there is nothing to report", b) then p.always = b[0] or nil changed() end
     end
     if p.kind == "table" then
       combo("A row for each", {{"powertrain", "Drivetrain part"}, {"corner", "Wheel"}, {"tanks", "Tank or battery"}}, p.rows or "powertrain", function(x) p.rows = x changed() end)
@@ -303,6 +311,8 @@ local function bar()
       if im.Button("Settings") then settingsOpen[0] = not settingsOpen[0] end
       im.SameLine()
       if im.Button("Hide") then M.toggle() end
+      im.SameLine()
+      V.say("Hold Ctrl or Alt for keys", V.ink2)
       if edit then
         if im.Button("Add a panel") then im.OpenPopup("##add") end
         if im.BeginPopup("##add") then
@@ -381,6 +391,8 @@ local function snap(a, size, lines, room)
   return a
 end
 local function panel(p)
+  local when = Drive.when[p.kind]
+  if when and p.always ~= true and not edit and not when() then return end
   local px, py, pw, ph = view.x + p.x * view.w, view.y + p.y * view.h, p.w * view.w, p.h * view.h
   if place[p.id] or not edit then
     im.SetNextWindowPos(V.vec(floor(px + 0.5), floor(py + 0.5)), im.Cond_Always)
@@ -391,6 +403,7 @@ local function panel(p)
   V.size = V.base * (p.text or 1)
   local o = im.BoolPtr(true)
   local title = (p.title and p.title ~= "" and p.title or K.kindName[p.kind] or "Panel")
+  local bare = p.title == ""
   local vis = begin(title .. "###dbgHudP" .. p.id, edit and o or nil, edit and free or locked)
   if vis then
     V.newWindow()
@@ -403,7 +416,7 @@ local function panel(p)
     local c = im.GetCursorScreenPos()
     local a = im.GetContentRegionAvail()
     local x, y, w, h = c.x, c.y, a.x, a.y
-    if not edit and title ~= "" then
+    if not edit and not bare then
       V.text(dl, x, y - 2, V.fit(title, V.size * 1.05, w), V.ink, V.size * 1.05)
       y, h = y + V.size * 1.35, h - V.size * 1.35
       im.SetCursorScreenPos(V.vec(x, y))
@@ -413,7 +426,7 @@ local function panel(p)
       local hov = K.hover == p.id and im.IsWindowHovered()
       local q = p
       q.hovered = hov or nil
-      local ok, r = pcall(K.draw[p.kind] or K.values, q, dl, x, y - im.GetScrollY() * 0, w, h)
+      local ok, r = xpcall(K.draw[p.kind] or K.values, trace, q, dl, x, y, w, h)
       q.hovered = nil
       if not ok then
         report(r)
@@ -458,6 +471,8 @@ function M.toggle()
     if dirtyAt then saveLayout() end
     edit, setup = false, nil
     D.quiet()
+    Drive.unlisten()
+    Drive.afterPanels()
   end
   saveConfig()
 end
@@ -480,6 +495,7 @@ M.rx, M.meta = D.rx, D.gotMeta
 function M.browsed(id, r, n, l) if id == D.vehicle() then B.browsed(r, n, l) end end
 function M.found(id, r, n, done, l) if id == D.vehicle() then B.found(r, n, done, l) end end
 M.message = D.message
+M.button = D.button
 
 local function apps()
   -- hide the game's own UI apps while the HUD is on, and bring them back afterward; nothing is saved in the game
@@ -509,6 +525,7 @@ local function frame(dtReal, dtSim)
       for _, q in ipairs(layout.panels) do for _, it in ipairs(K.items(q)) do D.use(it.id) end end
       D.update(dtReal, dtSim)
     end
+    Drive.afterPanels()
     return
   end
   if timer then timer:stopAndReset() end
@@ -523,10 +540,13 @@ local function frame(dtReal, dtSim)
   V.size = V.base
   V.font = max(6, im.GetFontSize())
   if cfg.visible then
+    Drive.listen()
     D.update(dtReal, dtSim)
     local c = D.chan["v:car/speed"]
     if c and c.on then K.timers.step(c) end
+    V.screen = view
     for _, q in ipairs(shallowcopy(layout.panels)) do panel(q) end
+    Drive.afterPanels()
     V.size = V.base
     if B.open[0] then
       im.SetNextWindowSize(V.vec(V.size * 40, V.size * 36), im.Cond_FirstUseEver)
@@ -583,10 +603,12 @@ end
 M.onExtensionUnloaded = function()
   if dirtyAt then saveLayout() end
   D.quiet()
+  Drive.unlisten()
+  Drive.afterPanels()
   if appsHidden then guihooks.trigger("ShowApps", true) end
 end
 M.onSerialize = function() M.onExtensionUnloaded() return {} end
 M.onDeserialized = nop
 -- for tests
-M.debug = function() return {cfg = cfg, layout = layout, D = D, V = V, K = K, B = B, C = C, im = im} end
+M.debug = function() return {cfg = cfg, layout = layout, D = D, V = V, K = K, B = B, Drive = Drive, C = C, im = im} end
 return M

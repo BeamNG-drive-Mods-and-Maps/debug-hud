@@ -14,15 +14,22 @@ local ai = function() return {kind = "ai", title = "AI driver"} end
 local timers = function() return {kind = "timers", title = "Times"} end
 
 return {
+  -- everything the game's own freeroam HUD shows, and the values for testing around it
   {name = "Driving", panels = {
-    at(0, 0, L, 0.12, dash()),
-    at(0, 0.12, L, 0.29, heatGraph()),
-    at(0, 0.41, L, 0.265, heatList()),
-    at(0, 0.675, L, 0.325, {kind = "graph", title = "Torque and boost", range = 20, items = g("car/engineOutputTorque", "car/boost")}),
-    at(R, 0, L, 0.235, brakes()),
-    at(R, 0.235, L, 0.235, tires()),
-    at(R, 0.47, L, 0.28, gs()),
-    at(R, 0.75, L, 0.25, ai())
+    at(0, 0, L, 0.225, heatGraph()),
+    at(0, 0.225, L, 0.255, heatList()),
+    at(0, 0.48, L, 0.21, {kind = "graph", title = "Torque and boost", range = 20, items = g("car/engineOutputTorque", "car/boost")}),
+    at(0, 0.69, L, 0.31, {kind = "map", title = "Map", opacity = 0.5}),
+    at(R, 0, L, 0.205, {kind = "wheels", title = "Brakes", items = g("corner/*/brakeSurfaceTemp", "corner/*/brakeCoreTemp", "corner/*/brakeEfficiency")}),
+    at(R, 0.205, L, 0.205, {kind = "wheels", title = "Tires", items = g("corner/*/tireTemp", "corner/*/tirePressure", "corner/*/load")}),
+    at(R, 0.41, L, 0.17, ai()),
+    at(R, 0.58, L, 0.42, {kind = "cluster", title = ""}),
+    at(0.225, 0.79, 0.15, 0.21, {kind = "controls", title = "Ignition and drivetrain"}),
+    at(0.625, 0.75, 0.15, 0.25, gs()),
+    at(0.225, 0.56, 0.15, 0.23, {kind = "damage", title = "Damage"}),
+    at(0.3, 0.045, 0.4, 0.17, {kind = "toasts", title = "", opacity = 0}),
+    at(0.225, 0.045, 0.15, 0.25, {kind = "tasks", title = "Tasks"}),
+    at(0.625, 0.045, 0.15, 0.3, {kind = "keys", title = "Keys"})
   }},
   {name = "Engine", panels = {
     at(0, 0, L, 0.12, dash()),

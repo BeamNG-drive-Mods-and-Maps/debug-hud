@@ -172,6 +172,71 @@ C("wheelTorque", function() return wheels.wheelTorque end)
 C("wheelPower", function() return wheels.wheelPower end)
 C("revLimiter", function() local e = engine() return e and (e.revLimiterActive or e.isTempRevLimiterActive) end)
 
+-- where the red zone starts: the engine's own top speed, or its limiter when that comes first
+local function limiter() local e = engine() return e and e.hasRevLimiter and type(e.revLimiterRPM) == "number" and e.revLimiterRPM or nil end
+C("limiter", limiter)
+C("redline", function()
+  local e = engine()
+  if not e or not e.maxRPM or e.type ~= "combustionEngine" then return nil end
+  local j = v.data[e.name]
+  local m = type(j) == "table" and tonumber(j.maxRPM) or e.maxRPM
+  return min(m, limiter() or m)
+end)
+C("revScale", function() local e = engine() return e and max(e.maxRPM or 0, limiter() or 0) end)
+C("engineKind", function()
+  local e = engine()
+  return e and (e.type == "combustionEngine" and "combustion" or e.type == "electricMotor" and "electric" or e.type) or nil
+end)
+C("maxPower", function()
+  local n = 0
+  for _, d in pairs(powertrain.getDevices()) do if d.deviceCategories and d.deviceCategories.engine then n = n + (d.maxPower or 0) end end
+  return n > 0 and n * 735.49875 or nil
+end)
+-- true when it is up to the driver to shift up now: no automatic, not in top gear
+C("driverShifts", function()
+  local g = byCat("gearbox")
+  local ev2 = electrics.values
+  if not g then return false end
+  local i, top = ev2.gearIndex or 0, 0
+  for k in pairs(type(g.gearRatios) == "table" and g.gearRatios or {}) do if type(k) == "number" then top = max(top, k) end end
+  if i < 1 or i >= top then return false end
+  if type(ev2.gear) == "string" and ev2.gear:find("^[MS]%d") then return ev2.gear:sub(1, 1) == "M" end
+  return ev2.gearboxMode == "realistic" and (g.type == "manualGearbox" or g.type == "sequentialGearbox")
+end)
+-- everything the damage tracker holds, as "group.part=amount" in one text
+C("damageList", function()
+  local d = P.resolve(damageTracker, P.compile("getDamage/^damageData"))
+  if type(d) ~= "table" then return nil end
+  local r = {}
+  for g, t in pairs(d) do
+    if type(t) == "table" then
+      for k, x in pairs(t) do
+        if x == true then x = 1 end
+        if type(x) == "number" and x > 0.001 then r[#r + 1] = fmt("%s.%s=%.2g", g, k, x) end
+      end
+    end
+  end
+  table.sort(r)
+  return concat(r, ";")
+end)
+
+-- the car's own limits, for the ends of bars and dials
+C("steeringLock", function() local i = v.data.input return i and tonumber(i.steeringWheelLock) end)
+C("boostMax", function() local e = engine() if e and ((e.turbocharger and e.turbocharger.isExisting) or (e.supercharger and e.supercharger.isExisting)) then return (electrics.values.boostMax or 0) * 6894.757 end end)
+C("fuelCapacity", function()
+  local c = 0
+  for _, t in pairs(energyStorage.getStorages()) do if t.type == "fuelTank" then c = c + (t.capacity or 0) end end
+  return c > 0 and c / 1000 or nil
+end)
+local function full(kind)
+  return function()
+    local t = thermals()
+    local m = t and P.resolve(t, P.compile("updateGFX/^updateCoolingGFXMethod/^fluidReservoirs/" .. kind .. "/initialMass"))
+    return type(m) == "number" and m > 0 and m or nil
+  end
+end
+C("coolantFull", full("coolant"))
+C("oilFull", full("oil"))
 C("coolantTemp", function() local t = thermals() return t and t.coolantTemperature end)
 C("coolantGauge", ev("watertemp"))
 C("oilTemp", function() local t = thermals() return t and t.oilTemperature end)
@@ -552,6 +617,7 @@ function M.search(req, path, text)
   end
   search = {req = req, sent = 0, s = P.search(starts, text, 300, 7)}
 end
+function M.buttons() if extensions.ui_simplePowertrainControl then extensions.ui_simplePowertrainControl.updateButtons() end end
 function M.stopSearch() search = nil end
 function M.searchStep()
   if not search then return end
@@ -576,6 +642,16 @@ local function wrap()
     end
     ge(fmt("if debugHudFredjt then debugHudFredjt.message(%q,{%s},%s,%q) end", tostring(txt), concat(c, ","), P.pack(tonumber(ttl) or 5), tostring(category or "")))
   end
+  -- the ignition and drivetrain buttons that the car offers to the game's own HUD
+  wrapped.t = function(name, d, ...)
+    if name == "ChangePowerTrainButtons" and type(d) == "table" and playerInfo.firstPlayerSeated then
+      pcall(function()
+        ge(fmt("if debugHudFredjt then debugHudFredjt.button(%d,%s,%s,%s,%s,%s,%s) end", id, P.pack(tostring(d.id)), P.pack(d.tooltip), P.pack(d.color), P.pack(tonumber(d.ringValue)), P.pack(d.onClick), P.pack(d.remove and true or false)))
+      end)
+    end
+    return wrapped.trigger(name, d, ...)
+  end
+  guihooks.trigger = wrapped.t
   wrapped.m = function(...) pcall(pass, ...) return wrapped.message(...) end
   wrapped.s = function(...) pcall(pass, ...) return wrapped.seated(...) end
   guihooks.message, guihooks.messageForSeatedPlayers = wrapped.m, wrapped.s
@@ -591,6 +667,7 @@ local function unwrap()
   if not wrapped then return end
   if guihooks.message == wrapped.m then guihooks.message = wrapped.message end
   if guihooks.messageForSeatedPlayers == wrapped.s then guihooks.messageForSeatedPlayers = wrapped.seated end
+  if guihooks.trigger == wrapped.t then guihooks.trigger = wrapped.trigger end
   if wrapped.d and streams.drawGraph == wrapped.d then streams.drawGraph = wrapped.draw end
   wrapped = nil
 end

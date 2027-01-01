@@ -131,8 +131,15 @@ function M.graph(p, dl, x, y, w, h)
         -- "usual": start from the usual range, and grow when the value leaves it
         local ul, uh
         for _, it in ipairs(g.items) do
-          if it.lo and (not ul or it.lo < ul) then ul = it.lo end
-          if it.hi and (not uh or it.hi > uh) then uh = it.hi end
+          local l1, h1 = it.lo, it.hi
+          if l1 and h1 and not fixed then
+            -- the car's own limit where it has one
+            local lim = C.limit[it.id:sub(3)]
+            local v1 = lim and not it.src.hi and D.use("v:" .. lim[1]).v
+            if type(v1) == "number" and v1 > 0 then h1 = v1 if lim[3] then l1 = -v1 end end
+          end
+          if l1 and (not ul or l1 < ul) then ul = l1 end
+          if h1 and (not uh or h1 > uh) then uh = h1 end
         end
         if ul and uh then
           if fixed or not a then a, b = ul, uh else a, b = min(a, ul), max(b, uh) end
@@ -192,10 +199,8 @@ function M.graph(p, dl, x, y, w, h)
 end
 
 ---------------------------------------------------------------- list of numbers
-local function share(it, v)
-  if type(v) ~= "number" or not it.hi or not it.lo or it.hi == it.lo then return nil end
-  return max(0, min(1, (v - it.lo) / (it.hi - it.lo)))
-end
+-- a value that is only looked at, such as a weight, has no range and no bar
+local function ranged(it) return it.hi ~= nil and it.lo ~= nil end
 function M.values(p, dl, x, y, w, h)
   local l = M.items(p)
   local s = V.size
@@ -211,12 +216,15 @@ function M.values(p, dl, x, y, w, h)
     local hot = V.state(c.v, it.warn, it.crit)
     local right = cx + cw - (nc > 1 and s * 0.8 or 0)
     local uw = V.width("lb-ft", s * 0.85) + 4
+    local range
     if p.bars ~= false then
-      local f = share(it, c.v)
-      if f then
+      if type(c.v) == "number" and ranged(it) then
+        local lo1, hi1, a1, b1 = D.scale(it, c)
+        local f = (c.v - lo1) / (hi1 - lo1)
+        range = p.ranges ~= false and it.q ~= "share" and (V.tickText(a1, 1) .. " to " .. V.tickText(b1, b1 < 10 and 0.1 or 1)) or nil
         local bw = right - cx
         V.rect(dl, cx, cy + row - 4, bw, 2, V.grid)
-        local z = it.lo < 0 and -it.lo / (it.hi - it.lo) or 0
+        local z = lo1 < 0 and min(1, -lo1 / (hi1 - lo1)) or 0
         V.rect(dl, cx + bw * min(z, f), cy + row - 4, max(1, bw * abs(f - z)), 2, hot or V.series[1])
       end
     end
@@ -227,7 +235,9 @@ function M.values(p, dl, x, y, w, h)
     end
     V.text(dl, right - uw + 4, cy + s * 0.12, u, V.ink2, s * 0.85)
     local room = right - uw - cx - V.width(a, s) - s * 0.5 - (peak ~= "" and V.width(peak, s * 0.85) + s * 2 or 0)
-    V.text(dl, cx, cy, V.fit(it.label, s, room), V.ink2)
+    local name = V.fit(it.label, s, room)
+    V.text(dl, cx, cy, name, V.ink2)
+    if range and V.width(name, s) + V.width(range, s * 0.75) + s < room then V.text(dl, cx + V.width(name, s) + s * 0.6, cy + s * 0.2, range, "#8a8a8a", s * 0.75) end
     if u == "" then V.text(dl, right - V.width(a, s), cy, a, hot or V.ink) else V.text(dl, right - uw - V.width(a, s), cy, a, hot or V.ink) end
   end
   return rows * row
@@ -271,10 +281,7 @@ function M.gauge(p, dl, x, y, w, h)
     local c = D.use(it.id)
     local cx, cy = x + ((i - 1) % nc + 0.5) * cw, y + floor((i - 1) / nc) * ch + ch * 0.54
     local r = min(cw, ch) * 0.44
-    local lo0, hi0 = it.lo or c.min or 0, it.hi or c.max or 1
-    if it.id == "v:car/rpm" then local m = D.use("v:car/maxRpm").v if type(m) == "number" and m > 500 then hi0 = m * 1.1 end end
-    if type(c.v) == "number" then lo0, hi0 = min(lo0, c.v), max(hi0, c.v) end
-    if hi0 <= lo0 then hi0 = lo0 + 1 end
+    local lo0, hi0 = D.scale(it, c)
     local a0, a1 = pi * 0.75, pi * 2.25
     local t = max(4, r * 0.11)
     local function arc(f, g, hex)
@@ -405,10 +412,14 @@ function M.xy(p, dl, x, y, w, h)
   local ca, cb = D.use(a.id), D.use(b.id)
   local sz = min(w, h - s * 2.6)
   local cx, cy, r = x + w / 2, y + s * 1.3 + sz / 2, sz / 2 - 2
-  local al, ah = shown(a, a.lo or ca.min or 0), shown(a, a.hi or ca.max or 1)
-  local bl, bh = shown(b, b.lo or cb.min or 0), shown(b, b.hi or cb.max or 1)
-  if ah <= al then ah = al + 1 end
-  if bh <= bl then bh = bl + 1 end
+  local al, ah = D.scale(a, ca)
+  local bl, bh = D.scale(b, cb)
+  al, ah, bl, bh = shown(a, al), shown(a, ah), shown(b, bl), shown(b, bh)
+  if a.q == b.q and al < 0 and bl < 0 then
+    -- the same measure both ways: one scale for both, with zero in the middle
+    local m = max(-al, ah, -bl, bh)
+    al, ah, bl, bh = -m, m, -m, m
+  end
   local function px(v) return cx + ((v - al) / (ah - al) * 2 - 1) * r end
   local function py(v) return cy - ((v - bl) / (bh - bl) * 2 - 1) * r end
   V.rect(dl, cx - r, cy - r, 2 * r, 2 * r, "#000000", 0.28)
@@ -422,7 +433,7 @@ function M.xy(p, dl, x, y, w, h)
     V.text(dl, cx - r + 3, py(t) - small, V.tickText(t, st), V.ink2, small)
   end
   if a.q == "g" and b.q == "g" then
-    for _, q in ipairs({0.5, 1}) do im.ImDrawList_AddCircle(dl, V.vec(cx, cy), q / (ah - al) * 2 * r, V.color(V.axis), 48, 1) end
+    for _, q in ipairs(ah > 3 and {1, 2, 3} or ah > 1.6 and {1, 1.5} or {0.5, 1}) do im.ImDrawList_AddCircle(dl, V.vec(cx, cy), q / (ah - al) * 2 * r, V.color(V.axis), 48, 1) end
   end
   local trail = p.range or 5
   local n = min(ca.n, cb.n)
@@ -455,14 +466,20 @@ function M.curve(p, dl, x, y, w, h)
   if #cv == 0 then V.text(dl, x, y, "This engine has no torque curve", V.ink2) return end
   local rpm, tq, pw = D.use("v:car/rpm"), D.use("v:car/engineOutputTorque"), D.use("v:car/enginePower")
   local small = s * 0.85
-  local maxR = cv[#cv][1]
+  local maxR = max(1, cv[#cv][1], type(rpm.max) == "number" and rpm.max or 0)
   local rows = {{2, "torque", "Torque", V.series[1], tq}, {3, "power", "Power", V.series[2], pw}}
   local lh = (h - small * 1.3) / 2
   for i, q in ipairs(rows) do
     local u = C.unit(q[2])
     local top = 0
     for _, c in ipairs(cv) do top = max(top, c[q[1]] * u[2]) end
+    local lv = type(q[5].v) == "number" and q[5].v * u[2] or 0
+    M.curveTop = M.curveTop or {}
+    local mem = M.curveTop[i]
+    if not mem or mem.n ~= D.metaN then mem = {n = D.metaN, v = 0} M.curveTop[i] = mem end
+    mem.v = max(mem.v, lv)
     top = top * 1.08
+    if mem.v > top then top = D.round(mem.v) end
     local ly = y + (i - 1) * lh
     V.rect(dl, x, ly + s * 0.5, s * 0.8, 3, q[4])
     local best, at = 0, 0
@@ -695,6 +712,8 @@ M.kinds = {
   {"wheels", "Tile for each wheel", M.wheels}, {"table", "Table", M.table}, {"xy", "One value against another", M.xy},
   {"curve", "Torque and power curve", M.curve}, {"timers", "Acceleration and braking times", M.timersPanel}, {"messages", "Game messages", M.messages}, {"ai", "AI driver", M.ai}
 }
+local Drive = require("ge/debugHudFredjt/drive")
+for i, k in ipairs(Drive.kinds) do table.insert(M.kinds, i, k) end
 M.draw, M.kindName = {}, {}
 for _, k in ipairs(M.kinds) do M.draw[k[1]] = k[3] M.kindName[k[1]] = k[2] end
 M.hasItems = {graph = true, values = true, tiles = true, gauge = true, wheels = true, table = true, xy = true}

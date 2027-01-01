@@ -32,6 +32,7 @@ im.End = function() wins = wins - 1 assert(wins >= 0) end
 local kids = 0
 im.BeginChild1, im.EndChild = function() kids = kids + 1 return true end, function() kids = kids - 1 end
 local yes, no, nop_ = function() return true end, function() return false end, function() end
+im.IsItemActivated, im.IsItemDeactivated = no or function() return false end, function() return false end
 for _, k in ipairs({"SetNextWindowPos", "SetNextWindowBgAlpha", "SetWindowFontScale", "SetCursorScreenPos", "Dummy", "SameLine", "SetNextItemWidth", "PushItemWidth", "PopItemWidth", "Separator", "PushID1", "PopID", "TreePop", "EndCombo", "EndPopup", "OpenPopup", "CloseCurrentPopup", "BeginDisabled", "EndDisabled", "PushStyleColor2", "PopStyleColor", "EndTabBar", "EndTabItem", "PushTextWrapPos", "PopTextWrapPos", "tooltip"}) do im[k] = nop_ end
 for _, k in ipairs({"TextUnformatted", "SeparatorText"}) do im[k] = function(s) assert(type(s) == "string", "text is " .. type(s)) end end
 im.IsWindowHovered, im.IsItemVisible, im.TreeNodeEx1, im.BeginTabBar, im.BeginPopup = yes, yes, yes, yes, no
@@ -46,7 +47,7 @@ im.Checkbox, im.SliderFloat = function(l, p) assert(type(p[0]) == "boolean") ret
 im.InputText, im.InputTextWithHint = function(l, b) assert(b.s) return false end, no
 im.BeginCombo = function(l, v) assert(type(l) == "string" and type(v) == "string") return true end
 im.Selectable1 = function(l, on) assert(type(l) == "string", "choice is " .. type(l)) assert(type(on) ~= "nil" or true) return press and l == press or false end
-for _, k in ipairs({"AddText1", "AddRectFilled", "AddRect", "AddLine", "AddCircleFilled", "AddCircle", "AddPolyline", "PathArcTo", "PathStroke", "PushClipRect", "PopClipRect"}) do
+for _, k in ipairs({"AddText1", "AddRectFilled", "AddRect", "AddLine", "AddCircleFilled", "AddCircle", "AddTriangleFilled", "AddPolyline", "PathArcTo", "PathStroke", "PushClipRect", "PopClipRect"}) do
   im["ImDrawList_" .. k] = function(dl, ...) calls = calls + 1 assert(dl == dl0)
     for i = 1, select("#", ...) do local a = select(i, ...) if type(a) == "number" then num(a, k) end end
     if k == "AddText1" then assert(type((select(3, ...))) == "string", "text") end
@@ -62,7 +63,9 @@ FS = {findFiles = function() local r = {} for k in pairs(files) do if k:find("/l
 function jsonWriteFile(f, t) files[f] = deepcopy(t) end
 function jsonReadFile(f) return deepcopy(files[f]) end
 function log(l, _, s) error("logged: " .. tostring(s), 2) end
-guihooks = {trigger = nop_}
+guihooks = {trigger = nop_, message = nop_}
+local mapCalls, mapHidden = 0, 0
+ui_apps_minimap_minimap = {setDrawTransform = function(...) mapCalls = mapCalls + 1 for i = 1, 4 do local a = select(i, ...) num(a, "map") assert(a >= 0 and a <= 1) end end, hide = function() mapHidden = mapHidden + 1 end}
 function getMissionFilename() return "/levels/x/main.level.json" end
 local LAST, sent = nil, {}
 local V0 = {queueLuaCommand = function(_, q) assert(loadstring(q)) sent[#sent + 1] = q if q:find("subscribe") then LAST = q end end, getJBeamFilename = function() return "x" end}
@@ -98,6 +101,8 @@ local kinds = {
   normal = function(q) k = k + 1 if q:find("Mode") or q:find("gear$") or q:find("Flag") then return "x" end return math.sin(k / 50) * 100 end,
   nothing = function() return nil end,
   flat = function() return 0 end,
+  driving = function(q) return ({["car/rpm"] = 6700, ["car/redline"] = 6800, ["car/limiter"] = 6800, ["car/revScale"] = 6800, ["car/engineKind"] = "combustion", ["car/driverShifts"] = true, ["car/gear"] = 3, ["car/damageList"] = "body.FL=0.05;engine.radiatorLeak=1;wheels.tireFL=1;wheels.brakeOverHeatRR=0.5;powertrain.wheelaxleFR=1;engine.coolantOverheating=1"})[q] or 0.5 end,
+  electric = function(q) return ({["car/engineKind"] = "electric", ["car/maxPower"] = 150000, ["car/enginePower"] = -20000, ["car/gear"] = "D", ["car/batteryShare"] = 0.05})[q] end,
   words = function(q, i) if i % 3 == 0 then return true elseif i % 3 == 1 then return "text" end return 1e9 end
 }
 local metas = {
@@ -133,12 +138,18 @@ for _, b in ipairs({"Add a value", "Remove value", "Move up", "Copy this panel",
 end
 -- the browser
 H.toggleEdit() H.setLayout("Driving") H.find() tabN = 1 frame(kinds.normal, 5)
-press = "Add##v:car/rpm" local before = #H.debug().layout.panels frame(kinds.normal, 1) press = nil assert(#H.debug().layout.panels == before + 1, "value not added") frame(kinds.normal, 3)
+tabN = 1 press = "Add##v:car/rpm" local before = #H.debug().layout.panels frame(kinds.normal, 1) press = nil assert(#H.debug().layout.panels == before + 1, "value not added") frame(kinds.normal, 3)
 tabN = 2 frame(kinds.normal, 40)
 local req = tonumber(sent[#sent]:match("children%((%d+)")) or tonumber(table.concat(sent, "\n"):match(".*children%((%d+)"))
 H.browsed(1, req, 3, {{"electrics", "t", 20}, {"a", "n", 3}, {"b", "o", "cdata"}, {"c", "s"}, {"f", "f", 2}}) frame(kinds.normal, 2)
 tabN = 3 frame(kinds.normal, 40) press = "Open##1" frame(kinds.normal, 1) press = nil frame(kinds.normal, 3)
 -- messages, switching, saving
+H.setLayout("Driving") H.button(1, "a", "Diff", "#FF8800", nil, "x()", false) H.button(1, "b", "ui.some.key", nil, 0.5, "y()", false) H.button(1, "a", nil, nil, nil, nil, true) frame(kinds.driving, 3)
+guihooks.trigger("Message", {msg = {txt = "Hello {{who}}", context = {who = "you"}}, ttl = 5, category = "c"}) guihooks.message("old style", 3, "d") guihooks.trigger("toastrMsg", {title = "T", msg = "M"})
+guihooks.trigger("ScenarioFlashMessage", {{"GO!", 2, "", true}}) guihooks.trigger("SetTasklistHeader", {label = "Do it"}) guihooks.trigger("SetTasklistTask", {id = 1, label = "First", done = true}) guihooks.trigger("setActionsForLegend", {actions = {{action = "x", control = "ctrl-r", label = "Reload"}}})
+frame(kinds.driving, 3) assert(dbg.Drive.toastsShown() and dbg.Drive.tasksShown() and dbg.Drive.keysShown() and dbg.Drive.damageShown()) assert(dbg.D.messages[1].text == "Hello you", dbg.D.messages[1].text) assert(mapCalls > 0)
+guihooks.trigger("Message", {category = "c", clear = true}) guihooks.trigger("ClearTasklist") frame(kinds.normal, 2) assert(not dbg.Drive.tasksShown())
+do local h0 = mapHidden H.setLayout("Engine") frame(kinds.normal, 2) assert(mapHidden > h0, "map left behind") end dbg.D.messages = {}
 H.message("plain {{name}} text", {name = "FL"}, 5, "x") H.setLayout("Testing") frame(kinds.normal, 3) assert(dbg.D.messages[1].text == "plain FL text")
 H.onVehicleSpawned(1) H.onVehicleSwitched() H.onVehicleDestroyed(1) frame(kinds.normal, 5)
 for i = 1, 8 do H.nextLayout() frame(kinds.normal, 2) end

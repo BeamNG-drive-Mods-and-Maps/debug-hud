@@ -53,6 +53,7 @@ local function push(c, v)
 end
 
 function D.clearHistory()
+  D.forgetScales()
   for _, c in pairs(D.chan) do
     c.n, c.b0, c.b1, c.min, c.max = 0, nil, nil, nil, nil
   end
@@ -123,6 +124,79 @@ function D.at(c, t)
     local b = floor(t / STEP)
     if c.b0 and b >= c.b0 and b <= c.b1 and c.lo[b % FINE] then return (c.lo[b % FINE] + c.hi[b % FINE]) / 2 end
   end
+end
+
+---------------------------------------------------------------- how far bars, dials and axes reach
+-- A scale starts from the car's own limit, or from a usual range. A value that passes its end moves the end to the next round number,
+-- so nothing ever runs off. It steps back only after two minutes in the lower half, and glides instead of jumping.
+local log10 = math.log10
+local nice = {1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10}
+local function round(x)
+  if x <= 0 then return 0 end
+  local p = 10 ^ floor(log10(x) + 1e-9)
+  for _, n in ipairs(nice) do if x <= n * p * 1.0001 then return n * p end end
+  return 10 * p
+end
+D.round = round
+local scales = {}
+function D.forgetScales() scales = {} end
+-- it: an item (id, lo, hi, src); a wheel's value shares its scale with the other wheels, so that they can be compared
+function D.scale(it, c)
+  local path = it.id:sub(3)
+  local key = path:gsub("^(%w+)/[^/]+/(.+)$", "%1/*/%2") .. "|" .. tostring(it.q) .. "|" .. tostring(it.unit) .. "|" .. tostring(it.src and it.src.lo) .. "|" .. tostring(it.src and it.src.hi)
+  local e = scales[key]
+  if not e then e = {} scales[key] = e end
+  local u = C.unit(it.q, it.unit)
+  local function out(x) return x * u[2] + u[3] end
+  local function back(x) return (x - u[3]) / u[2] end
+  if e.tick ~= tick then
+    e.tick = tick
+    local lo, hi, exact = it.lo, it.hi, false
+    local l = C.limit[path]
+    if l and not (it.src and it.src.hi) then
+      local v = D.use("v:" .. l[1]).v
+      if type(v) == "number" and v > 0 then
+        hi, exact = v, l[2] or false
+        if l[3] then lo = -v end
+      end
+    end
+    if it.q == "share" or (it.src and it.src.hi) then exact = true end
+    lo, hi = lo or 0, hi or 0
+    e.lo0, e.hi0 = exact and out(lo) or (lo < 0 and -round(-out(lo)) or out(lo)), exact and out(hi) or round(out(hi))
+    e.top, e.low = e.top or -math.huge, e.low or math.huge
+    e.now, e.nowLow = -math.huge, math.huge
+  end
+  local v = c and c.v
+  if type(v) == "number" then
+    v = out(v)
+    e.now, e.nowLow = max(e.now, v), min(e.nowLow, v)
+    -- the highest and lowest of the last one to two minutes
+    local m = floor(clock / 60)
+    if e.minute ~= m then
+      e.prev, e.prevLow = e.minute == m - 1 and e.cur or nil, e.minute == m - 1 and e.curLow or nil
+      e.cur, e.curLow, e.minute = nil, nil, m
+    end
+    e.cur, e.curLow = max(e.cur or v, v), min(e.curLow or v, v)
+    local recent, recentLow = max(e.cur, e.prev or e.cur), min(e.curLow, e.prevLow or e.curLow)
+    if v > e.top or e.top == -math.huge then e.top = v elseif e.prev and recent < e.top * 0.5 then e.top = recent end
+    if v < e.low or e.low == math.huge then e.low = v elseif e.prev and recentLow > e.low * 0.5 and e.low < 0 then e.low = recentLow end
+  end
+  local hi, lo = e.hi0, e.lo0
+  if e.top > hi * 1.0005 and e.top > 0 then hi = round(e.top) end
+  if e.low < lo - 1e-9 then lo = e.low < 0 and -round(-e.low) or (e.low > 0 and 0 or e.low) end
+  if hi <= lo then hi = lo + 1 end
+  e.hi, e.lo = hi, lo
+  if not e.sHi then e.sHi, e.sLo = hi, lo end
+  if e.eased ~= tick then
+    e.eased = tick
+    e.sHi, e.sLo = e.sHi + (hi - e.sHi) * 0.15, e.sLo + (lo - e.sLo) * 0.15
+    if math.abs(e.sHi - hi) < (hi - lo) * 0.002 then e.sHi = hi end
+    if math.abs(e.sLo - lo) < (hi - lo) * 0.002 then e.sLo = lo end
+  end
+  local sHi, sLo = e.sHi, e.sLo
+  -- never behind the value while the end is still gliding
+  if type(v) == "number" then sHi, sLo = max(sHi, v), min(sLo, v) end
+  return back(sLo), back(sHi), lo, hi -- to draw with; and the round ends, in the unit shown
 end
 
 -- "v:corner/*/load" -> one id for each wheel
@@ -201,6 +275,7 @@ local function leave(id)
   if o then o:queueLuaCommand("if " .. PROBE .. " then extensions.unload('" .. PROBE .. "') end") end
 end
 local function forget()
+  D.forgetScales()
   for _, c in pairs(D.chan) do
     if c.id:sub(1, 1) == "v" then c.v, c.n, c.b0, c.b1, c.min, c.max = nil, 0, nil, nil, nil, nil end
   end
@@ -252,7 +327,7 @@ function D.gotMeta(id, m)
   D.meta = m
   D.metaN = D.metaN + 1
 end
-function D.message(txt, ctx, ttl, category)
+function D.message(txt, ctx, ttl, category, big)
   local s = txt
   if txt:find("^[%w_]+%.[%w_%.]+$") and _tr then
     local ok, r = pcall(_tr, txt, txt)
@@ -263,8 +338,26 @@ function D.message(txt, ctx, ttl, category)
   if category ~= "" then
     for i = #m, 1, -1 do if m[i].category == category and m[i].text == s then table.remove(m, i) end end
   end
-  m[#m + 1] = {text = s, at = clock, game = D.now, category = category}
+  m[#m + 1] = {text = s, at = clock, ttl = tonumber(ttl) or 5, category = category, big = big}
   while #m > 100 do table.remove(m, 1) end
+end
+function D.clearMessages(category)
+  for _, m in ipairs(D.messages) do if m.category == category then m.ttl = 0 end end
+end
+D.buttons = {} -- what the car offers: ignition is always there, the rest comes from its drivetrain and controllers
+function D.button(id, key, name, color, ring, click, remove)
+  if id ~= vehId then return end
+  local b = D.buttons
+  for i, x in ipairs(b) do
+    if x.key == key then
+      if remove then table.remove(b, i) else x.name, x.color, x.ring, x.click = name, color, ring, click end
+      return
+    end
+  end
+  if not remove then b[#b + 1] = {key = key, name = name, color = color, ring = ring, click = click} table.sort(b, function(p, q) return p.key < q.key end) end
+end
+function D.askButtons()
+  if D.buttonsFor ~= D.metaN then D.buttonsFor = D.metaN D.buttons = {} D.say(PROBE .. ".buttons()") end
 end
 function D.clock() return clock end
 

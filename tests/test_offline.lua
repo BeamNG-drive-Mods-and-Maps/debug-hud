@@ -44,4 +44,15 @@ for _, r in ipairs({5, 20, 60, 300}) do
   eq(first and first <= 2, true, "filled from the start " .. r) eq(lo[199] ~= false, true, "filled to the end")
 end
 eq(math.abs(D.at(ch, D.now - 3) - (D.now - 3)) < 0.05, true, "reading at a time")
+-- scales: nothing may pass the end of its bar
+local it = {id = "v:car/radiatorAirSpeed", q = "speed", lo = 0, hi = 40}
+local jumps, lastHi = 0, nil
+local function step(v, dt) be.x = nil D.update(dt or 1 / 60, dt or 1 / 60) local lo, hi, a, b = D.scale(it, {v = v}) assert(v >= lo - 1e-6 and v <= hi + 1e-6, "value " .. v .. " outside " .. lo .. " to " .. hi) if lastHi and b ~= lastHi then jumps = jumps + 1 end lastHi = b return b end
+eq(step(0), 100, "40 m/s starts as 100 mph")
+for i = 1, 3000 do step(i / 3000 * 75) end eq(lastHi, 200, "167 mph fits in 200") eq(jumps, 2, "two steps on the way, 150 and 200")
+for i = 1, 60 * 30 do step(5) end eq(lastHi, 200, "no step back right after")
+for i = 1, 60 * 130 do step(5) end eq(lastHi, 100, "back after two quiet minutes")
+it = {id = "v:car/accelLat", q = "g", lo = -1.2, hi = 1.2} local _, _, a2, b2 = D.scale(it, {v = -2.4}) eq(a2, -2.5, "down too") eq(b2, 1.5, "other side stays")
+it = {id = "v:car/fuelVolume", q = "volume", lo = 0, hi = 0.08} D.use("v:car/fuelCapacity").v = 0.055 _, _, a2, b2 = D.scale(it, {v = 0.05}) eq(math.abs(b2 - 0.055 * 264.172052) < 1e-9, true, "the tank's own size")
+it = {id = "v:car/throttle", q = "share", lo = 0, hi = 1} _, _, a2, b2 = D.scale(it, {v = 0.5}) eq(b2, 100, "percent ends at 100")
 print(n .. " checks passed")

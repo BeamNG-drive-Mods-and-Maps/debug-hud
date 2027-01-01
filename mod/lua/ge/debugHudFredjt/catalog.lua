@@ -100,6 +100,18 @@ C.info = {
   ["car/wheelTorque"] = I("Torque at wheels", "torque", 0, 3000),
   ["car/wheelPower"] = I("Power at wheels", "power", 0, 150000),
   ["car/revLimiter"] = I("Rev limiter cutting", "none"),
+  ["car/steeringLock"] = I("Steering lock", "angle"),
+  ["car/boostMax"] = I("Highest boost of this engine", "pressure"),
+  ["car/fuelCapacity"] = I("Fuel tank size", "volume"),
+  ["car/coolantFull"] = I("Coolant when full", "mass"),
+  ["car/oilFull"] = I("Oil when full", "mass"),
+  ["car/redline"] = I("Start of the red zone", "rpm"),
+  ["car/limiter"] = I("Rev limiter", "rpm"),
+  ["car/revScale"] = I("Highest engine speed", "rpm"),
+  ["car/engineKind"] = I("Kind of engine", "none"),
+  ["car/maxPower"] = I("Peak power of this car", "power"),
+  ["car/driverShifts"] = I("Driver has to shift", "none"),
+  ["car/damageList"] = I("Damaged parts", "none"),
   ["car/coolantTemp"] = I("Coolant (true)", "temp", 0, 130, 108, 118),
   ["car/coolantGauge"] = I("Coolant gauge in dash", "temp", 0, 130),
   ["car/oilTemp"] = I("Oil", "temp", 0, 150, 130, 145),
@@ -190,6 +202,13 @@ C.info = {
   ["game/wind"] = I("Wind", "speed"),
   ["game/gravity"] = I("Gravity", "none"),
   ["game/fog"] = I("Fog density", "none")
+}
+
+-- where the car itself says how far a value can go: the value that holds it, and whether it is the end for sure
+C.limit = {
+  ["car/rpm"] = {"car/revScale"}, ["car/steering"] = {"car/steeringLock", true, true}, ["car/boost"] = {"car/boostMax"}, ["car/superchargerBoost"] = {"car/boostMax"},
+  ["car/engineTorque"] = {"car/engineMaxTorque"}, ["car/engineOutputTorque"] = {"car/engineMaxTorque"}, ["car/enginePower"] = {"car/maxPower"}, ["car/wheelPower"] = {"car/maxPower"},
+  ["car/fuelVolume"] = {"car/fuelCapacity", true}, ["car/coolantMass"] = {"car/coolantFull", true}, ["car/oilMass"] = {"car/oilFull", true}
 }
 
 local function words(s)

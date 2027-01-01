@@ -104,7 +104,7 @@ function P.leaf(v)
   local t = type(v)
   if t == "number" then if num(v) then return v end return nil end
   if t == "boolean" then return v end
-  if t == "string" then return #v > 160 and v:sub(1, 160) .. "..." or v end
+  if t == "string" then return #v > 1500 and v:sub(1, 1500) .. "..." or v end
   return nil
 end
 
@@ -128,7 +128,7 @@ function P.describe(v)
   local t = type(v)
   if t == "number" then return "n", num(v) and v or nil end
   if t == "boolean" then return "b", v end
-  if t == "string" then return "s", P.leaf(v) end
+  if t == "string" then return "s", #v > 160 and v:sub(1, 160) .. "..." or v end
   if t == "table" then return "t", count(v) end
   if t == "function" then
     local i = getinfo(v, "Su")
