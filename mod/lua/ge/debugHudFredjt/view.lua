@@ -51,6 +51,58 @@ function V.say(str, hex, wrap)
   if wrap then im.PopTextWrapPos() end
   im.PopStyleColor()
 end
+-- A slider: drag it, or click it to type a number. Returns whether the value changed, and whether the person is done with it.
+-- "key" tells sliders apart. A typed number is kept between "lo" and "hi", or "typeLo" and "typeHi" where more than the slider's range makes sense.
+local held, typing
+local function precise(x, fmt) -- the slider's own format, with more decimals when the value has them
+  for d = tonumber(fmt:match("%.(%d)f")) or 0, 3 do
+    local m = x * 10 ^ d
+    if abs(m - floor(m + 0.5)) < 0.02 then return "%." .. d .. "f" end
+  end
+  return "%.3f"
+end
+function V.typedNumber(str)
+  local x = tonumber((str:gsub(",", "."):match("^%s*([-+]?[%d.]+)")))
+  return x
+end
+function V.slider(key, label, f, lo, hi, fmt, typeLo, typeHi)
+  local now = im.GetFrameCount()
+  if typing and typing.key == key and now - typing.seen > 1 then typing = nil end -- its window was closed meanwhile
+  if typing and typing.key == key then
+    local t = typing
+    t.seen = now
+    if not t.on then im.SetKeyboardFocusHere() end
+    im.InputText(label .. "##type", t.buf, 32, im.InputTextFlags_AutoSelectAll)
+    if im.IsItemActive() then t.on = true return false, false end
+    if not t.on and now - t.from < 10 then return false, false end
+    -- Enter, Tab or a click elsewhere takes the number; Esc has put the old text back
+    typing = nil
+    local s = ffi.string(t.buf)
+    local x = s ~= t.text and V.typedNumber(s)
+    if not x then return false, false end
+    f[0] = max(typeLo or lo, min(typeHi or hi, x))
+    return true, true
+  end
+  local was = f[0]
+  local mine = held and held.key == key
+  local changed = im.SliderFloat(label, f, lo, hi, mine and fmt or precise(was, fmt))
+  local done = im.IsItemDeactivatedAfterEdit()
+  if im.IsItemActivated() and im.IsMouseDown(0) then held = {key = key} mine = true end
+  if mine and not held.dragged then
+    if im.IsMouseDragging(0, 4) then held.dragged = true
+    else
+      -- so far only a press: the value stays until the mouse moves
+      f[0] = was
+      changed, done = false, false
+      if not im.IsMouseDown(0) then
+        local text = string.format(precise(was, fmt), was)
+        typing = {key = key, text = text, buf = im.ArrayChar(32, text), from = now, seen = now}
+      end
+    end
+  end
+  if mine and not im.IsMouseDown(0) then held = nil end
+  return changed, done
+end
 local widths, widthsN = {}, 0
 function V.width(str, size)
   local w = widths[str]

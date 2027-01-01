@@ -36,6 +36,7 @@ To remove the mod, delete that folder or zip. Your layouts are in `settings/debu
 Both can be changed under **Options > Controls**, where you can also set a key for the next layout. Look for "Debug HUD".
 
 ## Good to know
+- **Sliders:** drag them, or click one to type an exact number. Enter or a click elsewhere takes it, Esc keeps the old one.
 - While the HUD is on, the game's own UI apps are hidden. They come back when you turn it off, and there is a setting to keep them.
 - The HUD hides itself while one of the game's menus is open.
 - Bars and dials end at the car's own limit where it has one. Otherwise they start from a usual range and grow to the next round number when a value passes the end, so nothing runs off. The small figures beside a name say how far its bar reaches.

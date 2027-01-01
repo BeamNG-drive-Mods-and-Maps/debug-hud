@@ -696,10 +696,10 @@ function M.ai(p)
     local u = C.unit("speed")
     if type(rs) == "number" and not im.IsAnyItemActive() then speed[0] = rs * u[2] end
     im.SetNextItemWidth(w - V.width(u[1]) - 10)
-    if im.SliderFloat(u[1] .. "##aispeed", speed, 5, u[1] == "km/h" and 250 or 155, "%.0f") then D.command(string.format("ai.setSpeed(%g)", speed[0] / u[2])) end
+    if V.slider("aispeed", u[1] .. "##aispeed", speed, 5, u[1] == "km/h" and 250 or 155, "%.0f", 0, 1000) then D.command(string.format("ai.setSpeed(%g)", speed[0] / u[2])) end
   end
   im.SetNextItemWidth(w - V.width("Aggression") - 10)
-  if im.SliderFloat("Aggression", risk, 0.2, 1.2, "%.2f") then D.command(string.format("ai.setAggression(%g)", risk[0])) end
+  if V.slider("airisk", "Aggression", risk, 0.2, 1.2, "%.2f") then D.command(string.format("ai.setAggression(%g)", risk[0])) end
   local b = im.BoolPtr(lane == "on")
   if im.Checkbox("Stay in lane", b) then D.command(string.format("ai.driveInLane(%q)", b[0] and "on" or "off")) end
   im.SameLine()

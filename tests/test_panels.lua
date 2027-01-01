@@ -32,6 +32,7 @@ im.End = function() wins = wins - 1 assert(wins >= 0) end
 local kids = 0
 im.BeginChild1, im.EndChild = function() kids = kids + 1 return true end, function() kids = kids - 1 end
 local yes, no, nop_ = function() return true end, function() return false end, function() end
+local frameN = 0 im.GetFrameCount = function() return frameN end im.IsItemActive, im.IsMouseDragging, im.SetKeyboardFocusHere = no, no, nop_
 im.IsItemActivated, im.IsItemDeactivated = no or function() return false end, function() return false end
 for _, k in ipairs({"SetNextWindowPos", "SetNextWindowBgAlpha", "SetWindowFontScale", "SetCursorScreenPos", "Dummy", "SameLine", "SetNextItemWidth", "PushItemWidth", "PopItemWidth", "Separator", "PushID1", "PopID", "TreePop", "EndCombo", "EndPopup", "OpenPopup", "CloseCurrentPopup", "BeginDisabled", "EndDisabled", "PushStyleColor2", "PopStyleColor", "EndTabBar", "EndTabItem", "PushTextWrapPos", "PopTextWrapPos", "tooltip"}) do im[k] = nop_ end
 for _, k in ipairs({"TextUnformatted", "SeparatorText"}) do im[k] = function(s) assert(type(s) == "string", "text is " .. type(s)) end end
@@ -86,6 +87,7 @@ H.onExtensionLoaded()
 local dbg = H.debug()
 local function frame(val, n)
   for _ = 1, n or 3 do
+    frameN = frameN + 1
     H.onUpdate(1 / 60, 1 / 60)
     assert(wins == 0 and kids == 0, "window left open")
     if LAST then
@@ -110,6 +112,24 @@ local metas = {
   {corner = {}, wheels = {}, powertrain = {}, tanks = {}, controllers = {}, curve = {}},
   {corner = {"a", "b", "c", "d", "e", "f", "g", "h"}, wheels = {}, powertrain = {"m1", "m2"}, tanks = {}, controllers = {}, curve = {{0, 0, 0}}}
 }
+-- sliders: a click types, a drag slides
+do
+  local V, f = dbg.V or require("ge/debugHudFredjt/view"), {[0] = 50}
+  local down, drag, active, act, to, text = false, false, false, false, nil, nil
+  local keep = {im.SliderFloat, im.InputText, im.IsMouseDown, im.IsMouseDragging, im.IsItemActive, im.IsItemActivated, im.IsItemDeactivatedAfterEdit}
+  local ended = false
+  im.SliderFloat = function(_, p) text = nil if to then p[0] = to return true end return false end
+  im.InputText = function(_, b) text = b return false end
+  im.IsMouseDown, im.IsMouseDragging, im.IsItemActive, im.IsItemActivated, im.IsItemDeactivatedAfterEdit = function() return down end, function() return drag end, function() return active end, function() return act end, function() return ended end
+  local function step() frameN = frameN + 1 return V.slider("t", "T", f, 5, 155, "%.0f", 0, 1000) end
+  local function click() down, act, to = true, true, 90 local c, d = step() assert(not c and not d and f[0] == 50, "a press must not move it") act = false step() down, to, ended = false, nil, true c, d = step() ended = false assert(not c and not d and f[0] == 50) step() assert(text, "no text box") active = true step() end
+  local function enter(s) if s then text.s = s end active = false local c, d = step() step() assert(not text, "text box still open") return c, d end
+  for _, q in ipairs({{"42.5", 42.5}, {"1,5", 1.5}, {"2000", 1000}, {"-3", 0}, {" 60 mph", 60}}) do f[0] = 50 click() local c, d = enter(q[1]) assert(c and d and f[0] == q[2], q[1] .. " gave " .. f[0]) end
+  for _, s in ipairs({"", "abc", "nan", "inf", "1.2.3", "50"}) do f[0] = 50 click() assert(not enter(s) and f[0] == 50, s) end
+  f[0] = 50 down, act, to = true, true, 51 step() act, drag, to = false, true, 90 assert(step() and f[0] == 90, "a drag must move it") to, down, ended = nil, false, true local c, d = step() assert(d) ended, drag = false, false step() assert(not text, "a drag must not open the text box")
+  f[0] = 50 click() frameN = frameN + 5 step() assert(not text, "left open after its window closed")
+  im.SliderFloat, im.InputText, im.IsMouseDown, im.IsMouseDragging, im.IsItemActive, im.IsItemActivated, im.IsItemDeactivatedAfterEdit = unpack(keep)
+end
 H.toggle()
 local n = 0
 local presets = require("ge/debugHudFredjt/presets")

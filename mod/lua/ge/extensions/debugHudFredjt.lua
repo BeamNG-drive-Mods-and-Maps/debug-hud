@@ -169,9 +169,9 @@ local function panelSetup(p)
     inputText("Title", p.id .. "title", p.title, function(x) p.title = x changed() end)
     combo("Shows as", K.kinds, p.kind, function(k) p.kind = k K.touch(p) changed() end)
     local f = im.FloatPtr(p.text or 1)
-    if im.SliderFloat("Text size", f, 0.6, 2.5, "%.2f") then p.text = f[0] changed() end
+    if V.slider(p.id .. "text", "Text size", f, 0.6, 2.5, "%.2f") then p.text = f[0] changed() end
     f[0] = p.opacity or cfg.opacity
-    if im.SliderFloat("Background", f, 0, 1, "%.2f") then p.opacity = f[0] changed() end
+    if V.slider(p.id .. "opacity", "Background", f, 0, 1, "%.2f") then p.opacity = f[0] changed() end
     if p.kind == "graph" or p.kind == "xy" then
       combo(p.kind == "graph" and "Time shown" or "Trail", {{2, "2 seconds"}, {5, "5 seconds"}, {10, "10 seconds"}, {20, "20 seconds"}, {30, "30 seconds"}, {60, "1 minute"}, {120, "2 minutes"}, {300, "5 minutes"}, {600, "10 minutes"}}, p.range or (p.kind == "graph" and 30 or 5), function(x) p.range = x changed() end)
     end
@@ -262,11 +262,13 @@ local function hudSettings()
     V.newWindow()
     im.PushItemWidth(s * 13)
     local f = im.FloatPtr(cfg.textScale)
-    if im.SliderFloat("Text size", f, 0.6, 2.5, "%.2f") then cfg.textScale = f[0] end
-    if im.IsItemDeactivatedAfterEdit() then saveConfig() end
+    local moved, done = V.slider("hudtextScale", "Text size", f, 0.6, 2.5, "%.2f")
+    if moved then cfg.textScale = f[0] end
+    if done then saveConfig() end
     f[0] = cfg.opacity
-    if im.SliderFloat("Background", f, 0, 1, "%.2f") then cfg.opacity = f[0] end
-    if im.IsItemDeactivatedAfterEdit() then saveConfig() end
+    moved, done = V.slider("hudopacity", "Background", f, 0, 1, "%.2f")
+    if moved then cfg.opacity = f[0] end
+    if done then saveConfig() end
     combo("Readings", {{0, "Every frame"}, {1 / 30, "30 a second"}, {0.1, "10 a second"}}, cfg.rate, function(x) cfg.rate = x D.rate = x D.refresh() saveConfig() end)
     local b = im.BoolPtr(cfg.hideApps)
     if im.Checkbox("Hide the game's own UI apps while this HUD is on", b) then cfg.hideApps = b[0] saveConfig() end
