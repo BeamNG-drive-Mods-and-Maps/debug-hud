@@ -197,7 +197,9 @@ local function damage()
   local t = D.use("v:car/damageList").v
   if t ~= parsedFrom then
     parsed, parsedFrom = {}, t
-    for k, x in tostring(t or ""):gmatch("([^=;]+)=([^;]+)") do parsed[k] = tonumber(x) end
+    for k, x in tostring(t or ""):gmatch("([^=;]+)=([^;]+)") do
+      if not k:find("^drivingDynamics%.") then parsed[k] = tonumber(x) end -- the state of driver aids, not damage
+    end
   end
   return parsed
 end

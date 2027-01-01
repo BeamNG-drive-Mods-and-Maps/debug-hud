@@ -144,7 +144,8 @@ local req = tonumber(sent[#sent]:match("children%((%d+)")) or tonumber(table.con
 H.browsed(1, req, 3, {{"electrics", "t", 20}, {"a", "n", 3}, {"b", "o", "cdata"}, {"c", "s"}, {"f", "f", 2}}) frame(kinds.normal, 2)
 tabN = 3 frame(kinds.normal, 40) press = "Open##1" frame(kinds.normal, 1) press = nil frame(kinds.normal, 3)
 -- messages, switching, saving
-H.setLayout("Driving") H.button(1, "a", "Diff", "#FF8800", nil, "x()", false) H.button(1, "b", "ui.some.key", nil, 0.5, "y()", false) H.button(1, "a", nil, nil, nil, nil, true) frame(kinds.driving, 3)
+H.setLayout("Driving") frame(function(q) return q == "car/damageList" and "drivingDynamics.systemStateDegraded=1" or nil end, 3) assert(not dbg.Drive.damageShown(), "driver aids are not damage")
+H.button(1, "a", "Diff", "#FF8800", nil, "x()", false) H.button(1, "b", "ui.some.key", nil, 0.5, "y()", false) H.button(1, "a", nil, nil, nil, nil, true) frame(kinds.driving, 3)
 guihooks.trigger("Message", {msg = {txt = "Hello {{who}}", context = {who = "you"}}, ttl = 5, category = "c"}) guihooks.message("old style", 3, "d") guihooks.trigger("toastrMsg", {title = "T", msg = "M"})
 guihooks.trigger("ScenarioFlashMessage", {{"GO!", 2, "", true}}) guihooks.trigger("SetTasklistHeader", {label = "Do it"}) guihooks.trigger("SetTasklistTask", {id = 1, label = "First", done = true}) guihooks.trigger("setActionsForLegend", {actions = {{action = "x", control = "ctrl-r", label = "Reload"}}})
 frame(kinds.driving, 3) assert(dbg.Drive.toastsShown() and dbg.Drive.tasksShown() and dbg.Drive.keysShown() and dbg.Drive.damageShown()) assert(dbg.D.messages[1].text == "Hello you", dbg.D.messages[1].text) assert(mapCalls > 0)
