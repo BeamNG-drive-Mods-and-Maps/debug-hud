@@ -101,7 +101,7 @@ local kinds = {
   normal = function(q) k = k + 1 if q:find("Mode") or q:find("gear$") or q:find("Flag") then return "x" end return math.sin(k / 50) * 100 end,
   nothing = function() return nil end,
   flat = function() return 0 end,
-  driving = function(q) return ({["car/rpm"] = 6700, ["car/redline"] = 6800, ["car/limiter"] = 6800, ["car/revScale"] = 6800, ["car/engineKind"] = "combustion", ["car/driverShifts"] = true, ["car/gear"] = 3, ["car/damageList"] = "body.FL=0.05;engine.radiatorLeak=1;wheels.tireFL=1;wheels.brakeOverHeatRR=0.5;powertrain.wheelaxleFR=1;engine.coolantOverheating=1"})[q] or 0.5 end,
+  driving = function(q) return ({["car/rpm"] = 6700, ["car/redline"] = 6800, ["car/limiter"] = 6800, ["car/revScale"] = 6800, ["car/engineKind"] = "combustion", ["car/gear"] = 3, ["car/damageList"] = "body.FL=0.05;engine.radiatorLeak=1;wheels.tireFL=1;wheels.brakeOverHeatRR=0.5;powertrain.wheelaxleFR=1;engine.coolantOverheating=1"})[q] or 0.5 end,
   electric = function(q) return ({["car/engineKind"] = "electric", ["car/maxPower"] = 150000, ["car/enginePower"] = -20000, ["car/gear"] = "D", ["car/batteryShare"] = 0.05})[q] end,
   words = function(q, i) if i % 3 == 0 then return true elseif i % 3 == 1 then return "text" end return 1e9 end
 }

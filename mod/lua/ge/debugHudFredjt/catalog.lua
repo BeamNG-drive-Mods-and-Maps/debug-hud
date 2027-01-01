@@ -110,7 +110,6 @@ C.info = {
   ["car/revScale"] = I("Highest engine speed", "rpm"),
   ["car/engineKind"] = I("Kind of engine", "none"),
   ["car/maxPower"] = I("Peak power of this car", "power"),
-  ["car/driverShifts"] = I("Driver has to shift", "none"),
   ["car/damageList"] = I("Damaged parts", "none"),
   ["car/coolantTemp"] = I("Coolant (true)", "temp", 0, 130, 108, 118),
   ["car/coolantGauge"] = I("Coolant gauge in dash", "temp", 0, 130),

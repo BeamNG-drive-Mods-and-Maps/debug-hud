@@ -192,17 +192,6 @@ C("maxPower", function()
   for _, d in pairs(powertrain.getDevices()) do if d.deviceCategories and d.deviceCategories.engine then n = n + (d.maxPower or 0) end end
   return n > 0 and n * 735.49875 or nil
 end)
--- true when it is up to the driver to shift up now: no automatic, not in top gear
-C("driverShifts", function()
-  local g = byCat("gearbox")
-  local ev2 = electrics.values
-  if not g then return false end
-  local i, top = ev2.gearIndex or 0, 0
-  for k in pairs(type(g.gearRatios) == "table" and g.gearRatios or {}) do if type(k) == "number" then top = max(top, k) end end
-  if i < 1 or i >= top then return false end
-  if type(ev2.gear) == "string" and ev2.gear:find("^[MS]%d") then return ev2.gear:sub(1, 1) == "M" end
-  return ev2.gearboxMode == "realistic" and (g.type == "manualGearbox" or g.type == "sequentialGearbox")
-end)
 -- everything the damage tracker holds, as "group.part=amount" in one text
 C("damageList", function()
   local d = P.resolve(damageTracker, P.compile("getDamage/^damageData"))

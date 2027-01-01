@@ -49,7 +49,7 @@ end
 function M.cluster(p, dl, x, y, w, h)
   local s = V.size
   local rpm, red, lim, top = num("v:car/rpm"), num("v:car/redline"), num("v:car/limiter"), num("v:car/revScale")
-  local kind, shifts = D.use("v:car/engineKind").v, D.use("v:car/driverShifts").v == true
+  local kind = D.use("v:car/engineKind").v
   local power, maxPower = num("v:car/enginePower"), num("v:car/maxPower")
   local speed, gear = D.use("v:car/wheelSpeed").v or D.use("v:car/speed").v, D.use("v:car/gear").v
   D.use("v:car/speed")
@@ -123,12 +123,6 @@ function M.cluster(p, dl, x, y, w, h)
   center(dl, cx, cy - r * 0.27, g, hot and "#ff7a7a" or V.ink, r * 0.42)
   center(dl, cx, cy + r * 0.12, sp, V.ink, r * 0.5)
   center(dl, cx, cy + r * 0.38, unit, V.ink2, r * 0.14)
-  if tach and shifts and rpm and rpm >= red * 0.97 then
-    -- over the rpm figure, so that gear and speed stay readable
-    local tw, ty = r * 0.92, cy + r * 0.6
-    V.rect(dl, cx - tw / 2, ty - r * 0.12, tw, r * 0.24, blink(8) and V.crit or "#5a1414", 1, 6)
-    center(dl, cx, ty, "SHIFT UP", "#ffffff", r * 0.18)
-  end
   local aw, ah = s * 1.7, s * 1.5
   arrow(dl, x + 2, ly + 2, aw, ah, -1, on("v:electrics/signal_L"))
   arrow(dl, x + w - aw - 2, ly + 2, aw, ah, 1, on("v:electrics/signal_R"))
