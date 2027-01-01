@@ -1,0 +1,9 @@
+# built by build.sh
+/dist/
+# test game and its scripts, which only work on the machine they were written for
+/tools/
+/testgame/
+/shots/
+__pycache__/
+*.pyc
+*.log

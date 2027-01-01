@@ -1,0 +1,70 @@
+# Debug HUD for BeamNG.drive
+Live graphs and numbers for what the car and the game are doing, in one HUD you can arrange yourself. It is made for test driving and mod testing, and works without any UI apps.
+
+![The Driving layout](docs/driving.jpg)
+
+Tested with BeamNG.drive 0.41 (Linux version).
+
+## What it does
+- **Graphs, lists, big numbers, dials, wheel tiles, tables**, a g-force plot, the engine's torque and power curve, acceleration and braking times, and game messages.
+- **Layouts:** Driving, Engine, Brakes and tires, Suspension, Drivetrain and Testing are included. Change them, or make your own.
+- **Find a value:** pick from common values in plain names, or search everything readable in the vehicle's and the game's Lua. Anything you find can become a graph, number, or dial. The browser only reads.
+- **AI driver:** start and stop the game's AI, and set its mode, speed, and aggression, so that it can drive while you watch the numbers.
+- **Units** follow the game's options, and can be changed for each kind of value.
+- **True coolant temperature:** shown apart from the dash gauge, which some cars fake on purpose.
+
+It works on any vehicle. What a vehicle doesn't have shows as `--`.
+
+## Install
+1. On this page, choose **Code**, then **Download ZIP**, and unpack it.
+2. In the BeamNG launcher, choose **Manage User Folder** and open the folder. Go to `mods/unpacked` (make the `unpacked` folder if it isn't there).
+3. Copy the `mod` folder from the download into it, and rename it to `debug_hud_fredjt`. Inside it you should see `lua`, `scripts`, and `settings`.
+4. Start the game, or restart it if it was running.
+
+Or run `./build.sh` and put `dist/debug_hud_fredjt.zip` into `mods`.
+
+To remove the mod, delete that folder or zip. Your layouts are in `settings/debugHudFredjt` in the user folder.
+
+## Keys
+| Key | |
+|---|---|
+| Ctrl+H | Show or hide the HUD. The small **Debug HUD** button at the top does the same. |
+| Ctrl+J | Arrange: drag a title to move a panel, drag an edge to resize it, right-click for its settings. Press again to lock. |
+
+Both can be changed under **Options > Controls**, where you can also set a key for the next layout. Look for "Debug HUD".
+
+## Good to know
+- While the HUD is on, the game's own UI apps are hidden. They come back when you turn it off, and there is a setting to keep them.
+- The HUD hides itself while one of the game's menus is open.
+- Graphs take one reading per frame, so shorter spikes can be missed.
+- The game alone hardly warms tires. If a tire wear mod that works out tread heat is running (extension `progressiveTireWear`), its temperatures are shown instead.
+- Panels snap to each other and to the edges of the screen, but don't dock into tabs.
+- Not tested on Windows or in VR.
+
+## How it is built
+| File in `mod/lua` | What it does |
+|---|---|
+| `ge/extensions/debugHudFredjt.lua` | windows, layouts, settings |
+| `ge/debugHudFredjt/data.lua` | values, their history, asking the vehicle |
+| `ge/debugHudFredjt/catalog.lua` | names, units, usual ranges, warning limits |
+| `ge/debugHudFredjt/panels.lua`, `view.lua` | what each kind of panel draws |
+| `ge/debugHudFredjt/browser.lua`, `presets.lua` | Find a value; the included layouts |
+| `vehicle/extensions/debugHudFredjtProbe.lua` | runs in the vehicle, only while something is on show |
+| `common/debugHudFredjtPaths.lua` | reads a value by its path, without calling or changing anything |
+
+To add a plain-named value: one line in the probe (`C(...)` for the car, `W(...)` for each wheel) and one in `catalog.lua`.
+
+Tests, which need LuaJIT but not the game: `luajit tests/test_offline.lua` and `luajit tests/test_panels.lua [width height]`.
+
+### Traps in 0.41
+- `ui_imgui.GetFont()` fails, and so does `AddPolyline`. Text goes through `SetWindowFontScale` and `AddText1`, curves through `PathLineTo`.
+- An error in an extension's `onUpdate` stops all extensions after it, so everything runs protected here.
+- `TextColored`, `TextWrapped` and `TextDisabled` read `%` as a code.
+- The drawing library sees no keyboard during play. Keys are ordinary bindings in `settings/inputmaps/keyboard_*.json`; the game merges all files named like that.
+- The game's screenshots leave these windows out.
+
+## Author and contact
+Trent Tanchin, beamng@tanchin.org
+
+## License
+MIT, see [LICENSE](LICENSE). This mod is not made or endorsed by BeamNG.

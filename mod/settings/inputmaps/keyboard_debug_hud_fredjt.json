@@ -1,0 +1,6 @@
+{
+  "bindings": [
+    {"control": "ctrl h", "action": "debugHudFredjtToggle"},
+    {"control": "ctrl j", "action": "debugHudFredjtEdit"}
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "debugHudFredjtToggle": {"order": 900, "cat": "debug", "ctx": "tlua", "onDown": "if debugHudFredjt then debugHudFredjt.toggle() end", "title": "Debug HUD: show or hide", "desc": "Shows or hides the Debug HUD"},
+  "debugHudFredjtEdit": {"order": 901, "cat": "debug", "ctx": "tlua", "onDown": "if debugHudFredjt then debugHudFredjt.toggleEdit() end", "title": "Debug HUD: arrange panels", "desc": "Lets panels be moved and changed, or locks them again"},
+  "debugHudFredjtNext": {"order": 902, "cat": "debug", "ctx": "tlua", "onDown": "if debugHudFredjt then debugHudFredjt.nextLayout() end", "title": "Debug HUD: next layout", "desc": "Switches the Debug HUD to its next layout"}
+}
