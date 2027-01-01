@@ -633,7 +633,11 @@ local function wrap()
   wrapped = {message = guihooks.message, seated = guihooks.messageForSeatedPlayers, trigger = guihooks.trigger, draw = streams and streams.drawGraph}
   local function pass(msg, ttl, category)
     if not playerInfo.firstPlayerSeated then return end
-    if type(msg) == "table" and msg.msg ~= nil then msg, ttl, category = msg.msg, msg.ttl or ttl, msg.category or category end
+    if type(msg) == "table" and msg.msg ~= nil then
+      local m = msg
+      msg, ttl, category = m.msg, m.ttl or ttl, m.category or category
+      if type(msg) ~= "table" and m.context then msg = {txt = msg, context = m.context} end
+    end
     local txt = type(msg) == "table" and (msg.txt or dumps(msg)) or tostring(msg)
     local ctx = type(msg) == "table" and type(msg.context) == "table" and msg.context or {}
     local c = {}
@@ -649,6 +653,7 @@ local function wrap()
         ge(fmt("if debugHudFredjt then debugHudFredjt.button(%d,%s,%s,%s,%s,%s,%s) end", id, P.pack(tostring(d.id)), P.pack(d.tooltip), P.pack(d.color), P.pack(tonumber(d.ringValue)), P.pack(d.onClick), P.pack(d.remove and true or false)))
       end)
     end
+    if name == "Message" and type(d) == "table" and d.msg ~= nil then pcall(pass, d) end
     return wrapped.trigger(name, d, ...)
   end
   guihooks.trigger = wrapped.t

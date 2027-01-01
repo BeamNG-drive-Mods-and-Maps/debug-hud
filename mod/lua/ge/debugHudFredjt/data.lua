@@ -327,13 +327,27 @@ function D.gotMeta(id, m)
   D.meta = m
   D.metaN = D.metaN + 1
 end
-function D.message(txt, ctx, ttl, category, big)
-  local s = txt
-  if txt:find("^[%w_]+%.[%w_%.]+$") and _tr then
-    local ok, r = pcall(_tr, txt, txt)
-    if ok and type(r) == "string" then s = r end
+-- a text of the game in the player's language, with its blanks filled in
+local function isKey(s) return s:find("^[%w_]+%.[%w_%.%-]+$") ~= nil end
+function D.tr(txt, ctx)
+  ctx = type(ctx) == "table" and ctx or {}
+  local s = tostring(txt)
+  if isKey(s) then
+    local ok, r
+    if core_locales and core_locales.contextTranslate then ok, r = pcall(core_locales.contextTranslate, s, ctx) elseif _tr then ok, r = pcall(_tr, s, s) end
+    if ok and type(r) == "string" and r ~= "" then s = r end
   end
-  s = s:gsub("{{%s*:*%s*([%w_]+)[^}]*}}", function(k) return ctx[k] ~= nil and tostring(ctx[k]) or k end):gsub("<[^>]+>", "")
+  s = s:gsub("{{%s*:*%s*'?([%w_%.]+)'?[^}]*}}", function(k)
+    local x = ctx[k]
+    if x == nil then x = isKey(k) and k or "" end
+    if type(x) == "table" then return D.tr(x.txt or x[1] or "", x.context) end
+    x = tostring(x)
+    return isKey(x) and _tr and not tonumber(x) and _tr(x, x) or x
+  end)
+  return (s:gsub("<br%s*/?>", "\n"):gsub("%[br%]", "\n"):gsub("<[^>]+>", ""))
+end
+function D.message(txt, ctx, ttl, category, big)
+  local s = D.tr(txt, ctx)
   local m = D.messages
   if category ~= "" then
     for i = #m, 1, -1 do if m[i].category == category and m[i].text == s then table.remove(m, i) end end

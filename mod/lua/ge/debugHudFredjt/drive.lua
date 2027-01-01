@@ -125,7 +125,7 @@ function M.cluster(p, dl, x, y, w, h)
   center(dl, cx, cy + r * 0.38, unit, V.ink2, r * 0.14)
   if tach and shifts and rpm and rpm >= red * 0.97 then
     -- over the rpm figure, so that gear and speed stay readable
-    local tw, ty = r * 1.05, cy + r * 0.6
+    local tw, ty = r * 0.92, cy + r * 0.6
     V.rect(dl, cx - tw / 2, ty - r * 0.12, tw, r * 0.24, blink(8) and V.crit or "#5a1414", 1, 6)
     center(dl, cx, ty, "SHIFT UP", "#ffffff", r * 0.18)
   end
@@ -403,12 +403,7 @@ local function words(t, ctx)
 end
 local function tr(t, ctx)
   local s, c = words(t, ctx)
-  if not s then return nil end
-  if s:find("^[%w_]+%.[%w_%.]+$") and _tr then
-    local ok, r = pcall(_tr, s, s)
-    if ok and type(r) == "string" then s = r end
-  end
-  return (s:gsub("{{%s*:*%s*([%w_]+)[^}]*}}", function(k) return c[k] ~= nil and tostring(c[k]) or k end):gsub("<[^>]+>", ""))
+  return s and D.tr(s, c)
 end
 local on_ = {}
 function on_.Message(d)

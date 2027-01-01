@@ -529,7 +529,7 @@ function M.messages(p, dl, x, y, w, h)
     local age = D.clock() - m[i].at
     local t = age < 60 and string.format("%d s", age) or string.format("%d min", age / 60)
     V.text(dl, x, yy, t, V.ink2, s * 0.85)
-    V.text(dl, x + s * 3.2, yy, V.fit(m[i].text, s, w - s * 3.2), age < 5 and V.ink or V.ink2)
+    V.text(dl, x + s * 3.2, yy, V.fit((m[i].text:gsub("\n", " ")), s, w - s * 3.2), age < 5 and V.ink or V.ink2)
     yy = yy + s * 1.3
   end
 end
