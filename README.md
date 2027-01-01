@@ -23,7 +23,7 @@ It works on any vehicle. What a vehicle doesn't have shows as `--`.
 
 Or run `./build.sh` and put `dist/debug_hud_fredjt.zip` into `mods`.
 
-To remove the mod, delete that folder or zip. Your layouts are in `settings/debugHudFredjt` in the user folder.
+To remove the mod, delete that folder or zip. Your layouts are in `settings/debughudfredjt` in the user folder.
 
 ## Keys
 | Key | |
