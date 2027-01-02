@@ -40,6 +40,30 @@ local function engines(field, mul)
   end
   return any and s or nil
 end
+-- Some cars run their own radiator fan instead of the game's. They correct the heat data on its way to the game's engine debug app, by standing in front of gui.send.
+-- The game's own table misses that, so it is handed to gui.send as the game does, and the corrected copy is taken from the waiting list before anything is sent.
+local waiting
+local function findWaiting()
+  if waiting == nil then
+    waiting = false
+    for i = 1, 20 do
+      local n, v = debug.getupvalue(gui.queueStream, i)
+      if not n then break end
+      if n == "cache" and type(v) == "table" then waiting = v end
+    end
+  end
+  return waiting
+end
+local function corrected(raw)
+  if not gui or not gui.queueStream or gui.send == gui.queueStream or not findWaiting() then return raw end -- nobody in between
+  local name = "engineThermalData"
+  local before, sending = waiting[name], gui.updateStreams
+  waiting[name], gui.updateStreams = nil, true
+  local ok = pcall(gui.send, name, raw)
+  local got = waiting[name]
+  waiting[name], gui.updateStreams = before, sending
+  return ok and type(got) == "table" and got or raw
+end
 local function thermals()
   local e = engine()
   local t = e and e.thermals
@@ -48,7 +72,13 @@ local function thermals()
   if not d or d.engineBlockTemperature == nil then return nil end -- heat is switched off on this engine
   return t, d
 end
-local function therm(k) return function() local _, d = thermals() return d and d[k] end end
+local function therm(k)
+  return function()
+    local _, d = thermals()
+    local h = d and once("heatData", function() return corrected(d) end)
+    return h and h[k]
+  end
+end
 local function byCat(cat)
   return once("cat" .. cat, function()
     local best
