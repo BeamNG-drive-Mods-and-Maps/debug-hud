@@ -7,3 +7,5 @@
 __pycache__/
 *.pyc
 *.log
+# copy of LICENSE, made by build.sh
+/mod/mod_info/DEBUGHUD/LICENSE.txt

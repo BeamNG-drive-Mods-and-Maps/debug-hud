@@ -1,0 +1,15 @@
+{
+ "title": "Debug HUD",
+ "version_string": "1.0.0",
+ "username": "Trent Tanchin",
+ "author": "Trent Tanchin",
+ "tag_line": "One HUD you can arrange yourself, with live graphs and numbers for everything in the car and the game",
+ "message": "One HUD you can arrange yourself, with live graphs and numbers for everything in the car and the game. Ctrl+H shows or hides it, Ctrl+J arranges it. Works on any vehicle. Contact: beamng@tanchin.org. MIT License.",
+ "filename": "debug_hud.zip",
+ "icon": "icon.jpg",
+ "attachments": [],
+ "contact": "beamng@tanchin.org",
+ "license": "MIT",
+ "repository": "debug-hud",
+ "game_version_tested": "0.41.0"
+}

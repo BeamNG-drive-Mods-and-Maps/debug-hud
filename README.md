@@ -19,12 +19,13 @@ Tested with BeamNG.drive 0.41 (Linux version).
 It works on any vehicle. What a vehicle doesn't have shows as `--`.
 
 ## Install
-1. On this page, choose **Code**, then **Download ZIP**, and unpack it.
-2. In the BeamNG launcher, choose **Manage User Folder** and open the folder. Go to `mods/unpacked` (make the `unpacked` folder if it isn't there).
-3. Copy the `mod` folder from the download into it, and rename it to `debug_hud_fredjt`. Inside it you should see `lua`, `scripts`, and `settings`.
-4. Start the game, or restart it if it was running.
+1. Download `debug_hud.zip` from the [latest release](https://github.com/BeamNG-drive-Mods-and-Maps/debug-hud/releases/latest). Don't unpack it.
+2. In the BeamNG launcher, choose **Manage User Folder** and open the folder. Put the zip into `mods`.
+3. Start the game, or restart it if it was running. Once you are in a car, press **Ctrl+H** or click the small **Debug HUD** button at the top.
 
-Or run `./build.sh` and put `dist/debug_hud_fredjt.zip` into `mods`.
+To update, replace the zip with the new one. If you have an unpacked copy in `mods/unpacked/debug_hud_fredjt`, delete that first, so the mod isn't there twice.
+
+To try the newest code instead, download this repository and copy its `mod` folder to `mods/unpacked/debug_hud_fredjt`, or run `./build.sh` to make the zip.
 
 To remove the mod, delete that folder or zip. Your layouts are in `settings/debughudfredjt` in the user folder.
 
